@@ -419,3 +419,12 @@ CREATE TABLE IF NOT EXISTS altas_binomio (
 );
 INSERT INTO setores(id_setor,nome_setor,tipo,capacidade_inicial) VALUES ('PPP','PPP','Obstétrico',0),('CCO','CCO','Obstétrico',0),('CPNI','CPNI','Obstétrico',0) ON CONFLICT DO NOTHING;
 COMMIT;
+CREATE TABLE IF NOT EXISTS exames_internacao (
+  id uuid PRIMARY KEY,
+  id_internacao text NOT NULL REFERENCES internacoes(id_internacao),
+  nome text NOT NULL,
+  resultado text NOT NULL,
+  autor text NOT NULL,
+  registrado_em timestamp NOT NULL DEFAULT (now() AT TIME ZONE 'America/Manaus')
+);
+CREATE INDEX IF NOT EXISTS ix_exames_internacao ON exames_internacao(id_internacao, registrado_em);

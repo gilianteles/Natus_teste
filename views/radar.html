@@ -1,0 +1,10 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar SUS</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<script src="/natus-rpc.js"></script><!--@head--><script defer src="/natus-radar.js"></script></head>
+<body class="nt-body"><div class="app-shell"><!--@rail--><section class="content"><header class="nt-topbar"><div><div class="nt-crumb">Natus / SAME</div><h1 class="nt-title">Radar SUS</h1></div><div class="nt-actions"><!--@useractions--></div></header>
+<main class="nt-page"><p id="estado" role="status">Consultando competências…</p>
+<div class="mb-3" data-admin="<?!= radarAdmin ?>"><button hidden id="sincronizar" type="button" class="btn btn-outline-secondary btn-sm">Sincronizar DATASUS</button> <span id="andamento" role="status"></span></div>
+<form id="consulta" class="pep-card"><div class="row g-3"><label class="col-md-5">Consulta<select id="acao" class="form-select"><option value="catalogo">Catálogo SUS</option><option value="acompanhamento">Procedimentos da maternidade</option><option value="comparar">Mudanças entre competências</option><option value="validar">Validador BPA/APAC</option><option value="municipios">Municípios</option><option value="simular">Simulador de produção ambulatorial</option></select></label>
+<label class="col-md-4">Competência<select id="competencia" class="form-select"></select></label></div>
+<div class="row g-3 mt-1" id="campos"></div><button class="btn btn-natus mt-3">Consultar</button></form>
+<div id="resultado" class="pep-card mt-3" aria-live="polite"></div></main></section></div></body></html>

@@ -577,3 +577,29 @@ body.nt-login .nt-theme-float { position: fixed; top: 18px; right: 18px; display
   :root { --card: #fff; --bg: #fff; --text: #000; --border: #ddd; --muted: #555; }
   .card, .chart-box { box-shadow: none !important; }
 }
+
+@media screen and (min-width:992px){
+  :root{--rail:224px;--rail-gap:8px}
+  .nt-rail{align-items:stretch;padding:14px 10px;background:var(--card);border-radius:16px}
+  .nt-rail-brand{display:flex;width:100%;gap:12px;padding:8px 12px;justify-content:flex-start}
+  .nt-rail-brand::after{content:"Natus";font-size:1.25rem;font-weight:800}
+  .nt-rail-nav,.nt-rail-foot{align-items:stretch}
+  .nt-rail-nav{min-height:0;overflow:auto}
+  .nt-ico[data-label]{width:100%;height:auto;min-height:38px;display:flex;gap:12px;padding:9px 12px;border-radius:9px;text-align:left}
+  .nt-ico[data-label]::after,.nt-ico[data-label]:hover::after{position:static;content:attr(data-label);transform:none;opacity:1;background:none;color:inherit;padding:0;white-space:normal;font:600 13px/1.3 var(--font)}
+  .nt-ico.active{background:var(--primary-soft);color:var(--primary);box-shadow:none}
+}
+@media(max-width:991.98px){.nt-rail-nav{overflow-x:auto;justify-content:flex-start}.nt-rail-nav .nt-ico{flex:none}}
+.ficha-nav{display:flex;overflow-x:auto;gap:1rem;border-bottom:1px solid var(--border);margin:1rem 0}
+.ficha-nav button{border:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted);font-weight:650;padding:.65rem .3rem;white-space:nowrap}
+.ficha-nav button[aria-pressed=true]{color:var(--primary);border-bottom-color:currentColor}
+#pepConteudo>[hidden]{display:none!important}
+@media(max-width:991.98px){
+  .nt-rail-nav .nt-ico[data-label]{display:flex;flex-direction:column;justify-content:center;gap:3px;width:80px;border-radius:10px}
+  .nt-rail-nav .nt-ico[data-label]::after{display:block;position:static;transform:none;opacity:1;width:100%;overflow:hidden;text-overflow:ellipsis;padding:0 3px;background:none;color:inherit;text-align:center;font:600 10px/1.3 var(--font)}
+}
+@media screen and (min-width:992px){
+  .nt-rail{background:#f1f3f6}
+  [data-theme=dark] .nt-rail{background:#15161a}
+  .nt-rail-foot{border-top:1px solid var(--border);padding-top:.5rem}
+}

@@ -16,7 +16,7 @@ const TITULOS = { login: 'Natus - Login', nir: 'Natus - Painel NIR/SAME', dashbo
   prontuario: 'Natus - Prontuário Eletrônico (PEP)', bi: 'Natus - Indicadores e BI Gerencial',
   chamada: 'Natus - Painel de Atendimento (TV)', configuracoes: 'Natus - Configurações (menu por perfil)' };
 
-const ATIVO = { painel: 'painel', dashboard: 'dashboard', nir: 'nir', historico: 'historico', dashboardgeral: 'dashboardgeral', acr: 'acr', kanban: 'kanban', prontuario: 'prontuario', bi: 'bi', configuracoes: 'configuracoes' };
+const ATIVO = { radar: "radar", painel: 'painel', dashboard: 'dashboard', nir: 'nir', historico: 'historico', dashboardgeral: 'dashboardgeral', acr: 'acr', kanban: 'kanban', prontuario: 'prontuario', bi: 'bi', configuracoes: 'configuracoes' };
 // Scripts adicionais por tela (servidos de /public com cache-busting por data de modificação).
 const EXTRA = { painel: 'natus-painel.js', acr: 'natus-acr.js', kanban: 'natus-kanban.js', prontuario: 'natus-prontuario.js', bi: 'natus-bi.js', chamada: 'natus-chamada.js', configuracoes: 'natus-configuracoes.js' };
 
@@ -98,6 +98,7 @@ module.exports = async function handler(req, res) {
     if (view === 'dashboard') { const s = setorDe('UTIN 1'); return res.send(render('dashboard', { ...base, setorParam: s }, `Natus - Dashboard - ${s}`, ctx)); }
     if (view === 'painel') return painel(setorDe('UTIN 1'));
     // ACR: tela de acolhimento/admissão, aberta a qualquer colaborador autenticado.
+    if (view === 'radar') return adm ? res.send(render('radar', { ...base, radarAdmin: admin ? '1' : '0' }, 'Natus - Radar SUS', ctx)) : painel(sessao.setor);
     if (view === 'acr') return res.send(render('acr', base, TITULOS.acr, ctx));
     // Kanban de regulação: restrito aos perfis de gestão (NIR/SAME/GESTÃO/Administrador).
     if (view === 'kanban') return adm ? res.send(render('kanban', base, TITULOS.kanban, ctx)) : painel(sessao.setor);

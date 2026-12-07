@@ -32,6 +32,53 @@
     return 'pep-evo-outro';
   }
 
+  let abaAtual = 'rosto';
+  function montarFicha(i) {
+    const p = i.internacao;
+    const host = el('pepConteudo');
+    const header = host.querySelector('.pep-header');
+    const rosto = host.querySelector('.pep-cols');
+    const clinica = document.createElement('section');
+    clinica.append(host.querySelector('.pep-tabs'), host.querySelector('.pep-tabcontent'));
+    const cadastro = document.createElement('section');
+    cadastro.className = 'pep-card';
+    const campos = [['Nome',p.nome],['Data de nascimento',p.dataNascimento],['Nome da mãe',p.nomeMae],
+      ['Telefone',p.telefone],['Prontuário',p.numeroProntuario],['CPF',p.cpf],['Cartão SUS',p.cartaoSus],
+      ['Tipo de paciente',p.tipoPaciente],['Procedência',p.procedencia],['Gravidade registrada',p.gravidade],
+      ['Procedimento / observação',p.observacaoProcedimento]];
+    cadastro.innerHTML = '<h2 class="h5">Cadastro da internação</h2><div class="pep-grid">'+campos.map(([k,v])=>'<div><span>'+k+'</span><b>'+esc(v||'—')+'</b></div>').join('')+'</div><hr><h2 class="h5">Acolhimento e classificação de risco</h2>'+
+      (i.triagens.length ? i.triagens.map(t=>'<article class="border rounded p-3 mb-2"><strong>'+esc(t.risco)+' · '+esc(t.data)+'</strong><p>'+esc(t.queixa)+'</p>'+esc(t.status)+' · '+esc(t.observacao)+'</article>').join(''):'Nenhum acolhimento vinculado a esta internação.');
+    if(p.status === 'Ativo') {
+      const editar=document.createElement('a');editar.className='btn btn-light btn-sm mt-3';
+      editar.href='/?'+new URLSearchParams({view:'painel',setor:p.setor,editarInternacao:p.idInternacao});
+      editar.textContent='Editar cadastro da internação';cadastro.append(editar);
+    }
+    const exames=document.createElement('section');
+    exames.className='pep-card';
+    exames.innerHTML='<h2 class="h5">Resultados de exames</h2><form class="mb-4"><label class="d-block">Exame<input class="form-control" name="nome" maxlength="200" required></label><label class="d-block my-2">Resultado ou laudo<textarea class="form-control" name="resultado" rows="3" maxlength="8000" required></textarea></label><button class="btn btn-natus">Registrar resultado</button></form>'+
+      (i.exames.length?i.exames.map(e=>'<article class="border-top py-2"><b>'+esc(e.nome)+'</b><div class="small text-muted">'+esc(e.data)+' · '+esc(e.autor)+'</div><div style="white-space:pre-wrap">'+esc(e.resultado)+'</div></article>').join(''):'Nenhum exame registrado nesta internação.');
+    exames.querySelector('form').onsubmit=function(event){
+      event.preventDefault();const btn=this.querySelector('button');btn.disabled=true;
+      google.script.run.withSuccessHandler(()=>{toast('Resultado registrado.','ok');carregarProntuario();})
+        .withFailureHandler(e=>{btn.disabled=false;toast(e.message,'erro');}).registrarExame(idAtual(),this.elements.nome.value,this.elements.resultado.value);
+    };
+    const nav=document.createElement('nav');nav.className='ficha-nav';nav.ariaLabel='Seções da ficha';
+    const secoes=[['rosto','Folha de rosto',rosto],['cadastro','Cadastro & Triagem',cadastro],['clinica','Prontuário',clinica],['exames','Exames ('+i.exames.length+')',exames]];
+    host.replaceChildren(header,nav);
+    function selecionar(key){
+      abaAtual=key;
+      secoes.forEach(([id,,painel],index)=>{
+        painel.hidden=id!==key;
+        nav.children[index].setAttribute('aria-pressed',String(id===key));
+      });
+    }
+    for(const [id,label,painel] of secoes){
+      const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>selecionar(id);
+      nav.append(b);host.append(painel);
+    }
+    selecionar(abaAtual);
+  }
+
   function render(i) {
     var p = i.internacao;
     var ehRN = String(p.tipoPaciente).toUpperCase() === 'RN';
@@ -128,6 +175,7 @@
         '<div class="tab-pane fade" id="tabHistorico">' + movs + '</div>' +
       '</div>';
 
+    montarFicha(i);
     el('pepSync').textContent = 'Atualizado ' + (i.geradoEm || new Date().toLocaleTimeString('pt-BR'));
     el('soapCategoria').innerHTML = opcoes(i.opcoes.categorias, 'Médico');
     el('prescTipo').innerHTML = opcoes(i.opcoes.tiposPrescricao, 'Medicamento');
@@ -193,6 +241,7 @@
     linhas.push(['Seção', 'Data/Hora', 'Categoria/Tipo', 'Descrição', 'Detalhes'].map(q).join(';'));
     linhas.push(['Identificação', p.dataHoraEntrada, p.nome, 'Internação ' + p.idInternacao, 'Setor ' + p.setor + ' leito ' + (p.numeroLeito || '-') + ' prontuário ' + (p.numeroProntuario || '-')].map(q).join(';'));
     (dados.binomio || []).forEach(function (b) { linhas.push(['Binômio', b.dataHoraEntrada, b.tipoPaciente, b.nome, b.setor + ' ' + (b.numeroLeito || '')].map(q).join(';')); });
+    (dados.exames || []).forEach(e => linhas.push(['Exame',e.data,e.nome,e.autor,e.resultado].map(q).join(';')));
     (dados.evolucoes || []).forEach(function (e) { linhas.push(['Evolução SOAP' + (e.cancelada ? ' (CANCELADA)' : ''), e.dataHora, e.categoria, e.profissional, 'S: ' + e.subjetivo + ' | O: ' + e.objetivo + ' | A: ' + e.avaliacao + ' | P: ' + e.plano].map(q).join(';')); });
     (dados.prescricoes || []).forEach(function (r) { linhas.push(['Prescrição', r.dataHora, r.tipo + ' (' + r.status + ')', r.descricao, [r.dose, r.via, r.frequencia, r.profissional, r.observacao].filter(Boolean).join(' | ')].map(q).join(';')); });
     (dados.movimentacoes || []).forEach(function (m) { linhas.push(['Movimentação', m.dataHora, m.tipo, m.destino, m.observacao].map(q).join(';')); });

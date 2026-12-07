@@ -49,6 +49,8 @@
           <div class="col-md-2"><label class="form-label">Hora</label><input type="time" class="form-control" id="soapHora"></div>
         </div>
         <div class="row g-2">
+          <div class="col-md-6"><label class="d-block">CID-10<input id="buscaCid" class="form-control" placeholder="Buscar por código ou descrição" autocomplete="off"></label><div id="listaCid" aria-live="polite"></div></div>
+          <div class="col-md-6"><label class="d-block">Procedimento SIGTAP / SUS<input id="buscaSigtap" class="form-control" placeholder="Buscar procedimento" autocomplete="off"></label><div id="listaSigtap" aria-live="polite"></div></div>
           <div class="col-md-6"><label class="form-label"><b>S</b> — Subjetivo</label><textarea class="form-control" id="soapS" rows="3" placeholder="Queixas, anamnese..."></textarea></div>
           <div class="col-md-6"><label class="form-label"><b>O</b> — Objetivo</label><textarea class="form-control" id="soapO" rows="3" placeholder="Exame físico, sinais vitais, exames..."></textarea></div>
           <div class="col-md-6"><label class="form-label"><b>A</b> — Avaliação</label><textarea class="form-control" id="soapA" rows="3" placeholder="Diagnóstico / impressão clínica..."></textarea></div>
@@ -90,5 +92,6 @@
   const token = "<?!= token ?>", appUrl = "<?!= appUrl ?>";
   window.PEP = { token: token, appUrl: appUrl, idInternacao: "<?!= idInternacao ?>" };
 </script>
+<script defer src="/natus-catalogo.js"></script>
 </body>
 </html>
