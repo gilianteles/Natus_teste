@@ -70,6 +70,13 @@ async function main(){
  await CL.registrarExame(ctx,high.idInternacaoRN,'Teste neonatal','Resultado de teste');
  await assert.rejects(CL.registrarExame({sessao:{perfil:'Setor',setor:'OUTRO'}},high.idInternacaoRN,'Teste','Teste'));
  assert.equal((await CL.obterProntuario(ctx,high.idInternacaoRN)).exames[0].resultado,'Resultado de teste');
+ const listar=require('../lib/pacientes').listarPacientes;
+ const lista=await listar(ctx,{situacao:'ativos'});assert.ok(lista.itens.some(r=>r.id_internacao===high.idInternacaoRN));
+ assert.deepEqual((await listar({sessao:{perfil:'Setor',setor:'Outro'}},{situacao:'todos'})).itens,[]);
+ await q('ALTER TABLE exames_internacao RENAME TO exames_pendentes_teste');
+ const parcial=await CL.obterProntuario(ctx,high.idInternacaoRN);
+ assert.equal(parcial.examesDisponiveis,false);assert.ok(parcial.evolucoes.length);assert.equal(parcial.internacao.idInternacao,high.idInternacaoRN);
+ await q('ALTER TABLE exames_pendentes_teste RENAME TO exames_internacao');
  const pep=await CL.obterProntuario(ctx,high.idInternacaoRN);const saved=pep.evolucoes.find(x=>x.idEvolucao===ev.idEvolucao);assert.equal(saved.versoes.length,3);assert.equal(saved.versoes[0].dados.subjetivo,'Original');assert.ok(saved.cancelada);
  await assert.rejects(CL.salvarEvolucaoSOAP(ctx,{idInternacao:high.idInternacaoRN,idEvolucao:ev.idEvolucao,subjetivo:'Apagar',motivo:'teste'}),/cancelada/);
  await assert.rejects(q('DELETE FROM evolucoes_soap WHERE id_evolucao=$1',[ev.idEvolucao]),/não podem ser apagadas/);await assert.rejects(q('DELETE FROM evolucoes_soap_versoes WHERE id_evolucao=$1',[ev.idEvolucao]),/imutável/);
@@ -77,7 +84,7 @@ async function main(){
  console.log('OK: SOAP original/retificação/cancelamento; versões imutáveis; migração repetível.');
  await q("INSERT INTO usuarios(nome,perfil,setor,senha_hash,status) VALUES('Teste','NIR','',$1,'Ativo')",[A.hashSenha('senha-teste')]);
  const login=await A.autenticar({},'Teste','senha-teste');assert.ok(login.token);assert.ok((await one("SELECT token FROM sessoes WHERE nome='Teste'")).token.startsWith('sha256$'));assert.equal((await A.validarSessao(login.token)).perfil,'NIR');
- assert.ok(Array.isArray(login.permissoesMenu)&&login.permissoesMenu.length===11);assert.equal(login.permissoesMenu.find(p=>p.modulo_chave==='censo').visivel,true);
+ assert.ok(Array.isArray(login.permissoesMenu)&&login.permissoesMenu.length===12);assert.equal(login.permissoesMenu.find(p=>p.modulo_chave==='censo').visivel,true);
  await q("UPDATE usuarios SET perfil='SETOR',setor='UTIN 1' WHERE nome='Teste'");assert.equal(await A.validarSessao(login.token),null);
  const login2=await A.autenticar({},'Teste','senha-teste');assert.equal((await A.validarSessao(login2.token)).setor,'UTIN 1');await A.encerrarSessao({},login2.token);assert.equal(await A.validarSessao(login2.token),null);
  console.log('OK: sessão por hash, permissões atuais, revogação e logout.');
@@ -90,7 +97,7 @@ async function main(){
  assert.equal((await CFG.permissoesEfetivas('Administrador')).configuracoes,true);
  assert.equal((await CFG.permissoesEfetivas('Setor')).configuracoes,false);
  const matriz=await CFG.obterMatrizPermissoesMenu(adminCtx);
- assert.ok(matriz.perfis.includes('Setor')&&matriz.perfis.length>=8&&matriz.modulos.length===11);
+ assert.ok(matriz.perfis.includes('Setor')&&matriz.perfis.length>=8&&matriz.modulos.length===12);
  assert.equal(matriz.elegiveis['Setor'].bi,false);assert.equal(matriz.elegiveis['NIR'].bi,true);
  await assert.rejects(CFG.obterMatrizPermissoesMenu(naoAdminCtx),/administradores/);
  await assert.rejects(CFG.atualizarPermissaoMenu(naoAdminCtx,{perfil:'Setor',modulo_chave:'censo',visivel:false}),/administradores/);

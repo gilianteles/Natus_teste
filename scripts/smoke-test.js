@@ -196,7 +196,7 @@ let n = 0; const ok = m => console.log(`  ✔ ${++n}. ${m}`);
   const loginAdm2 = await call('autenticar', 'admin teste', 'abcdef1'); assert.ok(Array.isArray(loginAdm2.permissoesMenu)); ok('login devolve a personalização do menu do perfil');
   sess = ADMIN;
   const matrizMenu = await call('obterMatrizPermissoesMenu', 'x');
-  assert.ok(matrizMenu.perfis.includes('Setor') && matrizMenu.modulos.length === 11); ok('matriz de permissões do menu carregada');
+  assert.ok(matrizMenu.perfis.includes('Setor') && matrizMenu.modulos.length === 12); ok('matriz de permissões do menu carregada');
   assert.equal(matrizMenu.elegiveis['Setor'].bi, false); ok('módulos de gestão não são elegíveis para o perfil Setor');
   sess = await validarSessao(loginNir.token);
   assert.match(await falha('atualizarPermissaoMenu', 'x', { perfil: 'Setor', modulo_chave: 'censo', visivel: false }), /Administrador/); ok('perfil NIR não altera a visibilidade do menu');

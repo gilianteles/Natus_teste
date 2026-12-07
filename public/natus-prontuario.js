@@ -47,7 +47,7 @@
       ['Tipo de paciente',p.tipoPaciente],['Procedência',p.procedencia],['Gravidade registrada',p.gravidade],
       ['Procedimento / observação',p.observacaoProcedimento]];
     cadastro.innerHTML = '<h2 class="h5">Cadastro da internação</h2><div class="pep-grid">'+campos.map(([k,v])=>'<div><span>'+k+'</span><b>'+esc(v||'—')+'</b></div>').join('')+'</div><hr><h2 class="h5">Acolhimento e classificação de risco</h2>'+
-      (i.triagens.length ? i.triagens.map(t=>'<article class="border rounded p-3 mb-2"><strong>'+esc(t.risco)+' · '+esc(t.data)+'</strong><p>'+esc(t.queixa)+'</p>'+esc(t.status)+' · '+esc(t.observacao)+'</article>').join(''):'Nenhum acolhimento vinculado a esta internação.');
+      (i.triagens.length ? i.triagens.map(t=>'<article class="border rounded p-3 mb-2"><strong>'+esc(t.risco)+' · '+esc(t.data)+'</strong><p>'+esc(t.queixa)+'</p>'+esc(t.status)+' · '+esc(t.observacao)+'</article>').join(''):i.triagemDisponivel===false?'Acolhimentos indisponíveis. Solicite a atualização do banco.':'Nenhum acolhimento vinculado a esta internação.');
     if(p.status === 'Ativo') {
       const editar=document.createElement('a');editar.className='btn btn-light btn-sm mt-3';
       editar.href='/?'+new URLSearchParams({view:'painel',setor:p.setor,editarInternacao:p.idInternacao});
@@ -57,13 +57,15 @@
     exames.className='pep-card';
     exames.innerHTML='<h2 class="h5">Resultados de exames</h2><form class="mb-4"><label class="d-block">Exame<input class="form-control" name="nome" maxlength="200" required></label><label class="d-block my-2">Resultado ou laudo<textarea class="form-control" name="resultado" rows="3" maxlength="8000" required></textarea></label><button class="btn btn-natus">Registrar resultado</button></form>'+
       (i.exames.length?i.exames.map(e=>'<article class="border-top py-2"><b>'+esc(e.nome)+'</b><div class="small text-muted">'+esc(e.data)+' · '+esc(e.autor)+'</div><div style="white-space:pre-wrap">'+esc(e.resultado)+'</div></article>').join(''):'Nenhum exame registrado nesta internação.');
-    exames.querySelector('form').onsubmit=function(event){
+    if(i.examesDisponiveis===false){
+      exames.innerHTML='<h2 class="h5">Exames indisponíveis</h2><p>A tabela de exames ainda não foi instalada. Solicite a atualização do banco com npm run db:migrate.</p>';
+    } else exames.querySelector('form').onsubmit=function(event){
       event.preventDefault();const btn=this.querySelector('button');btn.disabled=true;
       google.script.run.withSuccessHandler(()=>{toast('Resultado registrado.','ok');carregarProntuario();})
         .withFailureHandler(e=>{btn.disabled=false;toast(e.message,'erro');}).registrarExame(idAtual(),this.elements.nome.value,this.elements.resultado.value);
     };
     const nav=document.createElement('nav');nav.className='ficha-nav';nav.ariaLabel='Seções da ficha';
-    const secoes=[['rosto','Folha de rosto',rosto],['cadastro','Cadastro & Triagem',cadastro],['clinica','Prontuário',clinica],['exames','Exames ('+i.exames.length+')',exames]];
+    const secoes=[['rosto','Folha de rosto',rosto],['cadastro','Cadastro & Triagem',cadastro],['clinica','Prontuário',clinica],['exames',i.examesDisponiveis===false?'Exames':'Exames ('+i.exames.length+')',exames]];
     host.replaceChildren(header,nav);
     function selecionar(key){
       abaAtual=key;
@@ -175,7 +177,11 @@
         '<div class="tab-pane fade" id="tabHistorico">' + movs + '</div>' +
       '</div>';
 
-    montarFicha(i);
+    if(i.versoesDisponiveis===false){
+      const aviso=document.createElement('p');aviso.className='alert alert-warning';aviso.textContent='Histórico de versões SOAP indisponível. Atualize o banco antes de registrar ou cancelar evoluções.';
+      el('tabEvolucoes').prepend(aviso);el('tabEvolucoes').querySelectorAll('button').forEach(b=>b.disabled=true);
+    }
+    montarFicha({...i, exames:i.exames||[],triagens:i.triagens||[]});
     el('pepSync').textContent = 'Atualizado ' + (i.geradoEm || new Date().toLocaleTimeString('pt-BR'));
     el('soapCategoria').innerHTML = opcoes(i.opcoes.categorias, 'Médico');
     el('prescTipo').innerHTML = opcoes(i.opcoes.tiposPrescricao, 'Medicamento');

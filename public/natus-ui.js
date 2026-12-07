@@ -167,6 +167,12 @@
     var b = document.getElementById('ntSidebarRestore');
     if (collapsed) { b = alcaRestaurar(); b.classList.add('show'); }
     else if (b) b.classList.remove('show');
+    var toggle = document.getElementById('ntMenuToggle');
+    if(toggle){
+      toggle.setAttribute('aria-expanded', String(!collapsed));
+      toggle.title=collapsed?'Expandir menu':'Recolher menu';
+      toggle.setAttribute('aria-label',toggle.title);
+    }
     return collapsed;
   }
   function toggleSidebarState() {
@@ -178,6 +184,8 @@
   function iniciarSidebar() {
     var r = sidebarEl();
     if (!r) return;
+    var toggle = document.getElementById('ntMenuToggle');
+    if(toggle) toggle.addEventListener('click',toggleSidebarState);
     var logo = document.getElementById('btnToggleSidebar') || r.querySelector('.nt-rail-brand');
     if (logo) {
       logo.style.cursor = 'pointer';
