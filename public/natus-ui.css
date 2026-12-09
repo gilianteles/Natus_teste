@@ -613,3 +613,9 @@ body.nt-login .nt-theme-float { position: fixed; top: 18px; right: 18px; display
  .nt-rail.collapsed .nt-menu-toggle i{transform:rotate(180deg)}
  .nt-rail-restore.show{display:none}
 }
+.nt-rail .nt-ico.active,.nt-rail .nt-ico.active:hover{background:var(--primary);color:#fff}
+.folha-grade{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.folha-grade h2 i{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--primary-soft);color:var(--primary);margin-right:5px}
+.folha-grade section:last-child{grid-column:1/-1}
+@media(max-width:650px){.folha-grade{grid-template-columns:1fr}}
+#nascDashboard [hidden]{display:none!important}

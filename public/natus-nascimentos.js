@@ -97,6 +97,20 @@ async function refresh(){
  });
 
 
+ if(['PPP','CCO'].includes(s)){
+   el('loadingDashboard')?.before(area);
+   area.querySelector('h3').textContent='Produção obstétrica · '+s+' · '+String(mes).padStart(2,'0')+'/'+ano;
+   const graficos=el('nascCharts'), diario=graficos.nextElementSibling, tabela=diario.nextElementSibling;
+   const menu=document.createElement('nav');menu.className='ficha-nav';menu.ariaLabel='Visualização do relatório';graficos.before(menu);
+   const blocos=[[graficos],[diario,tabela],[report]], nomes=['Gráficos do mês','Relatório diário','Comparativo anual'];
+   const botoes=nomes.map((nome,k)=>{const b=document.createElement('button');b.textContent=nome;b.onclick=()=>abrir(k);menu.append(b);return b;});
+   function abrir(k){blocos.forEach((items,j)=>{items.forEach(item=>item.hidden=j!==k);botoes[j].setAttribute('aria-pressed',String(k===j));});}
+   const filtro=document.createElement('select');filtro.className='form-select mb-3';filtro.ariaLabel='Indicador do gráfico';
+   const cards=Array.from(graficos.children);
+   ['Produção mensal',...Object.values(d.groups).map(g=>g.label)].forEach((nome,j)=>filtro.add(new Option(nome,j)));
+   filtro.onchange=()=>cards.forEach((c,j)=>{c.hidden=j!==Number(filtro.value);c.className='col-12';});
+   graficos.prepend(filtro);filtro.onchange();report.querySelector('h4').textContent='Comparativo por indicador · '+s;abrir(0);
+ }
  el('exportNasc').onclick=()=>{const rows=[['Indicador','Categoria','Quantidade','Denominador']];Object.values(d.groups).forEach(g=>Object.entries(g.counts).forEach(([k,v])=>rows.push([g.label,k,v,g.total])));Object.values(d.groups).forEach(g=>g.series.forEach(r=>{r.dias.forEach((v,j)=>rows.push([g.label+' diário',r.category+' / dia '+(j+1),v,'']));r.meses.forEach((v,j)=>rows.push([g.label+' mensal',r.category+' / mês '+(j+1),v,'']));}));d.diarios.forEach(r=>rows.push(['Diário',r.dia,r.nascimentos,'']));d.mensais.forEach(r=>rows.push(['Partos mensal',r.mes,r.partos,'']));const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/^[=+@-]/,"'").replace(/"/g,'""')+'"').join(';')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`nascimentos_${ano}_${mes}.csv`;a.click();URL.revokeObjectURL(url);};
  }catch(e){if(id===request)area.textContent=e.message;}
 }

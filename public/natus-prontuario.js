@@ -78,6 +78,31 @@
       const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>selecionar(id);
       nav.append(b);host.append(painel);
     }
+    const grade=document.createElement('div');grade.className='folha-grade';rosto.prepend(grade);
+    function cartao(titulo,icone,linhas,vazio){
+      const c=document.createElement('section');c.className='pep-card';
+      c.innerHTML='<h2 class="h6"><i class="bi '+icone+'"></i> '+esc(titulo)+'</h2>';
+      for(const linha of linhas.length?linhas:[vazio]){const div=document.createElement('div');div.textContent=linha;c.append(div);}
+      grade.append(c);return c;
+    }
+    function acao(c,label,fn){const b=document.createElement('button');b.className='btn btn-sm btn-link px-0 me-3';b.textContent=label;b.onclick=fn;c.append(b);}
+    for(const tipo of ['Alergia','Problema']){
+      const itens=(i.alertas||[]).filter(a=>a.tipo===tipo);
+      const c=cartao(tipo==='Alergia'?'Alergias':'Problemas e condições',tipo==='Alergia'?'bi-exclamation-circle':'bi-heart-pulse',
+        itens.map(a=>a.descricao+(tipo==='Problema'?(a.resolvido_em?' · Resolvido':' · Pendente'):'')),i.alertas==null?'Atualize o banco para consultar estes registros.':'Não informado');
+      function gravar(descricao,id){google.script.run.withSuccessHandler(carregarProntuario).withFailureHandler(e=>toast(e.message,'erro')).registrarAlertaFicha(idAtual(),tipo,descricao,id);}
+      if(i.alertas!=null)acao(c,'Registrar '+tipo.toLowerCase(),()=>{const v=prompt('Descrição da '+(tipo==='Alergia'?'alergia':'condição'));if(v?.trim())gravar(v.trim(),'');});
+      if(tipo==='Problema')for(const a of itens.filter(a=>!a.resolvido_em))acao(c,'Resolver · '+a.descricao,()=>{if(confirm('Registrar resolução de '+a.descricao+'?'))gravar('',a.id);});
+    }
+    const ativos=(i.prescricoes||[]).filter(r=>r.tipo==='Medicamento'&&r.status==='Ativa');
+    cartao('Medicamentos ativos','bi-capsule',ativos.map(r=>[r.descricao,r.dose,r.via,r.frequencia].filter(Boolean).join(' · ')),'Nenhuma prescrição ativa de medicamento.');
+    const t=i.triagens[0];
+    cartao('Última escuta inicial','bi-clipboard2-pulse',t?[t.data,t.risco,t.queixa].filter(Boolean):[],i.triagemDisponivel===false?'Triagem indisponível.':'Nenhum acolhimento vinculado.');
+    const ex=cartao('Exames','bi-flask',i.exames.slice(0,2).map(e=>e.data+' · '+e.nome),i.examesDisponiveis===false?'Exames indisponíveis.':'Nenhum resultado registrado.');
+    acao(ex,'Ver todos',()=>selecionar('exames'));
+    cartao('Internação na maternidade','bi-hospital',[p.tipoPaciente,p.setor,p.numeroLeito&&'Leito '+p.numeroLeito,p.dataHoraEntrada].filter(Boolean),'Dados não informados.');
+    const ult=cartao('Últimas evoluções','bi-journal-medical',(i.evolucoes||[]).slice(0,3).map(e=>e.dataHora+' · '+e.profissional+(e.cancelada?' · Cancelada':'')),'Nenhuma evolução nesta internação.');
+    acao(ult,'Abrir prontuário',()=>selecionar('clinica'));
     selecionar(abaAtual);
   }
 
@@ -201,7 +226,7 @@
     var t = agoraDH();
     el('soapData').value = t.split('T')[0]; el('soapHora').value = t.split('T')[1];
     ['soapS', 'soapO', 'soapA', 'soapP'].forEach(function (id) { el(id).value = ''; });
-    el('soapProfissional').value = '';
+    el('soapProfissional').value = window.PEP.profissional;
     bootstrap.Modal.getOrCreateInstance(el('modalEvolucaoSOAP')).show();
   }
   function pepSalvarEvolucao() {
