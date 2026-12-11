@@ -27,7 +27,7 @@ async function main(){
  const twin=await N.registrarNascimento(ctx,{...data,ordem:2,rn:{...data.rn,AA:'F'}});
  assert.equal((await one('SELECT count(*)::int n FROM internacoes')).n,1);
  let dash=await N.obterDashboardNascimentos(ctx,{setor:'PPP',ano:2026,mes:9});
- assert.equal(dash.kpis.partos,1);assert.equal(dash.kpis.nascimentos,2);assert.equal(dash.kpis.vivos,2);assert.equal(dash.groups.R.counts.SIM,1);assert.equal(dash.groups.AA.counts.M,1);
+ assert.equal(dash.kpis.partos,1);assert.equal(dash.kpis.nascimentos,2);assert.equal(dash.kpis.vivos,2);assert.equal(dash.sexos.masculinos,1);assert.equal(dash.sexos.femininos,1);assert.equal(dash.groups.R.counts.SIM,1);assert.equal(dash.groups.AA.counts.M,1);
  // Relatório mensal completo (modelo ENTRADA): salva retrato e gera XLSX de 52 colunas.
  const relMensal=await N.gerarRelatorioMensalPPP(ctx,{setor:'PPP',ano:2026,mes:9});
  assert.equal(relMensal.resumo.total,2);assert.equal(relMensal.resumo.partos,1);assert.equal(relMensal.resumo.vivos,2);
@@ -68,7 +68,7 @@ async function main(){
  await assert.rejects(O.registrarMovimentacao(ctx,{idInternacao:ma.idInternacao,tipoMovimento:'Alta',data:'2026-09-04',hora:'10:00',altaBinomio:true}),/ativa não encontrada/);
  console.log('OK: nascimento sem internação; gemelares; validação; duplicidade; ACL; vínculo após transferência; ícone; CCO cesárea; admissão RN existente; alta materna preserva RN; alta conjunta/ligada contadas uma vez; migração repetível.');
  const fixture=[{id_parto:'gemeos',data_parto:'2026-08-31',data_nascimento:'2026-08-31',hora_nascimento:'23:59',condicao:'Nascido Vivo',dados:{AA:'M'},dados_parto:{R:'SIM'},tipo_parto:'Normal'}, {id_parto:'gemeos',data_parto:'2026-08-31',data_nascimento:'2026-09-01',hora_nascimento:'00:01',condicao:'Nascido Vivo',dados:{AA:'F'},dados_parto:{R:'SIM'},tipo_parto:'Normal'}];
- const september=N.agregar(fixture,2026,9);assert.equal(september.kpis.partos,0);assert.equal(september.kpis.nascimentos,1);assert.equal(september.mensais[7].partos,1);assert.equal(september.mensais[8].partos,0);
+ const september=N.agregar(fixture,2026,9);assert.equal(september.kpis.partos,0);assert.equal(september.kpis.nascimentos,1);assert.equal(september.sexos.masculinos,0);assert.equal(september.sexos.femininos,1);assert.equal(september.mensais[7].partos,1);assert.equal(september.mensais[8].partos,0);
  assert.equal(dash.groups.R.series[0].meses[8],1);
  console.log('OK: gemelares na virada de mês e séries mensais por indicador.');
  await db.close();

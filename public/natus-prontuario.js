@@ -63,7 +63,7 @@
       '<form class="mb-4"><label class="d-block">Exame'+(catalogo.length?' <span class="text-muted small">(tabela de exames ou texto livre)</span>':'')+'<input class="form-control" name="nome" '+(catalogo.length?'list="pepExamesCatalogo" ':'')+'maxlength="200" required autocomplete="off"></label>'+datalist+chips+'<label class="d-block my-2">Resultado ou laudo<textarea class="form-control" name="resultado" rows="3" maxlength="8000" required></textarea></label><button class="btn btn-natus">Registrar resultado</button></form>'+
       (i.exames.length?i.exames.map(e=>'<article class="border-top py-2"><b>'+esc(e.nome)+'</b><div class="small text-muted">'+esc(e.data)+' · '+esc(e.autor)+'</div><div style="white-space:pre-wrap">'+esc(e.resultado)+'</div></article>').join(''):'Nenhum exame registrado nesta internação.');
     if(i.examesDisponiveis===false){
-      exames.innerHTML='<h2 class="h5">Exames indisponíveis</h2><p>A tabela de exames ainda não foi instalada. Solicite a atualização do banco com npm run db:migrate.</p>';
+      exames.innerHTML='<h2 class="h5">Exames indisponíveis</h2><p>A tabela de resultados <code>exames_internacao</code> ainda não foi criada no banco. Rode <code>npm run db:migrate</code> apontando para este banco ou execute o SQL de criação no editor do provedor.</p>';
     } else exames.querySelector('form').onsubmit=function(event){
       event.preventDefault();const btn=this.querySelector('button');btn.disabled=true;
       google.script.run.withSuccessHandler(()=>{toast('Resultado registrado.','ok');carregarProntuario();})

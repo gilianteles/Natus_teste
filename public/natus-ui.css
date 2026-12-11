@@ -228,8 +228,6 @@ body.sidebar-collapsed.nt-body { padding-left: 0; }
   color: var(--text-2); display: none; place-items: center; font-size: 17px; box-shadow: var(--shadow-sm); cursor: pointer;
 }
 .nt-iconbtn:hover { color: var(--primary); border-color: var(--primary); }
-.nt-user { display: flex; flex-direction: column; line-height: 1.15; text-align: right; }
-.nt-user b { font-size: 13px; } .nt-user span { font-size: 11px; color: var(--muted); font-weight: 500; }
 
 .nt-page, .container-fluid.px-4, .content-wrap { max-width: 1560px; margin-inline: auto; }
 .nt-page, .container-fluid.px-4 { padding-inline: 28px !important; }
@@ -549,7 +547,6 @@ body.nt-login .nt-theme-float { position: fixed; top: 18px; right: 18px; display
   .nt-ico { width: 48px; height: 48px; }
   .nt-ico[data-label]::after { display: none; }
   .nt-iconbtn { display: grid; }
-  .nt-user { display: none; }
   .nt-topbar { padding: 16px 16px 10px; }
   .nt-page, .container-fluid.px-4 { padding-inline: 16px !important; }
   .content-wrap { padding: 4px 16px 30px !important; }
@@ -634,12 +631,7 @@ body.nt-login .nt-theme-float { position: fixed; top: 18px; right: 18px; display
 .nt-rail-user-data{display:none;text-decoration:none;text-align:center;line-height:1.25;padding:2px 4px 0}
 .nt-rail-user-data b{display:block;font-size:12.5px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nt-rail-user-data small{display:block;font-size:10.5px;color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nt-user-photo{flex-direction:row;align-items:center;gap:10px;text-align:left}
-.nt-user-photo>div{display:flex;flex-direction:column;line-height:1.15}
-.nt-avatar-topbar{width:34px;height:34px;margin-top:0;font-size:12px}
-.nt-avatar-topbar::after{width:9px;height:9px}
-@media screen and (min-width:992px){ .nt-rail-user-data{display:block} }
-@media screen and (min-width:992px){
+@media screen and (min-width:992px){ .nt-rail-user-data{display:block} }@media screen and (min-width:992px){
  .nt-rail.collapsed .nt-rail-user{flex-direction:column;gap:4px}
  .nt-rail.collapsed .nt-rail-tools{flex-direction:column}
  .nt-rail.collapsed .nt-rail-user-data{display:none}
@@ -651,3 +643,15 @@ body.nt-login .nt-theme-float { position: fixed; top: 18px; right: 18px; display
 .folha-grade section:last-child{grid-column:1/-1}
 @media(max-width:650px){.folha-grade{grid-template-columns:1fr}}
 #nascDashboard [hidden]{display:none!important}
+
+/* Card de nascimentos: identificação visual por sexo */
+.nasc-kpis .card{height:100%}
+.nasc-sexos{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap}
+.nasc-sexo{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid transparent;font-size:.78rem;font-weight:700;line-height:1}
+.nasc-sexo i{font-size:.95rem}
+.nasc-sexo b{font-size:.95rem;line-height:1}
+.nasc-sexo small{font-size:.66rem;font-weight:600;opacity:.82}
+.nasc-sexo-m{color:#155eef;background:#e8f0ff;border-color:#c9dcff}
+.nasc-sexo-f{color:#c0266d;background:#fdeaf3;border-color:#f7c9dd}
+:root[data-theme='dark'] .nasc-sexo-m{color:#9dc0ff;background:rgba(59,130,246,.16);border-color:rgba(96,165,250,.32)}
+:root[data-theme='dark'] .nasc-sexo-f{color:#f9a8d4;background:rgba(236,72,153,.16);border-color:rgba(244,114,182,.32)}
