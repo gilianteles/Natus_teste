@@ -149,6 +149,11 @@ let n = 0; const ok = m => console.log(`  ✔ ${++n}. ${m}`);
   assert.ok(leitoKb); ok('FASE 5: concluir higienização libera o leito como Disponível');
   // O CPF liga a internação ao cadastro criado pelo ACR (mesma paciente), promovendo o card.
   await call('registrarInternacao', { setor: 'UTIN 1', leitoId: leitoKb.ID_Leito, nome: 'Mãe ACR Teste', sexo: 'F', dataNascimento: '1994-05-10', procedencia: 'PPP', data: hoje(), hora: '13:30', cpf: '529.982.247-25' });
+  // Sem abrir o Kanban: a própria admissão já move o card e fecha o ACR (correção do card preso).
+  const cardDireto = (await p.query(`SELECT r.coluna, r.id_internacao FROM regulacao_cards r JOIN pacientes pa USING(id_paciente) WHERE pa.nome='Mãe ACR Teste'`)).rows;
+  assert.equal(cardDireto.length, 1); assert.equal(cardDireto[0].coluna, 'internado'); assert.ok(cardDireto[0].id_internacao); ok('admissão move o card para "Internado / Ativo" na hora');
+  const acrDireto = (await p.query(`SELECT a.status, a.id_internacao FROM acr_atendimentos a JOIN pacientes pa USING(id_paciente) WHERE pa.nome='Mãe ACR Teste'`)).rows;
+  assert.ok(acrDireto.length && acrDireto.every(x => x.status === 'Encaminhado' && x.id_internacao)); ok('admissão encerra o atendimento do ACR com vínculo à internação');
   kb = await call('obterKanban', {});
   colAguard = kb.colunas.find(c => c.id === 'aguardando');
   assert.ok(!colAguard.cards.some(c => c.nome === 'Mãe ACR Teste')); ok('card sai do ACR ao ganhar leito');

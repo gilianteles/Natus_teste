@@ -14,6 +14,8 @@ async function move(id,tipo,destino,leito,data,hora='10:00',tp=''){return O.regi
 async function main(){
  await db.exec(fs.readFileSync(path.join(__dirname,'../db/schema.sql'),'utf8'));
  const migration=fs.readFileSync(path.join(__dirname,'../db/migrations/20261017_alcon_seguranca.sql'),'utf8');
+ const migracaoExames=fs.readFileSync(path.join(__dirname,'../db/migrations/20261211_tabela_exames.sql'),'utf8');
+ await db.exec(migracaoExames); await db.exec(migracaoExames);   // catálogo idempotente
  // Reproduz upgrade a partir de banco que ainda não contém a auditoria.
  await q('DROP TABLE trocas_leito');
  await q("INSERT INTO setores(id_setor,nome_setor) VALUES('UTIN 1','UTIN 1'),('ALCON 1','ALCON 1')");
@@ -69,7 +71,10 @@ async function main(){
  await CL.excluirEvolucaoSOAP(ctx,ev.idEvolucao,'Registro cancelado por teste');
  await CL.registrarExame(ctx,high.idInternacaoRN,'Teste neonatal','Resultado de teste');
  await assert.rejects(CL.registrarExame({sessao:{perfil:'Setor',setor:'OUTRO'}},high.idInternacaoRN,'Teste','Teste'));
- assert.equal((await CL.obterProntuario(ctx,high.idInternacaoRN)).exames[0].resultado,'Resultado de teste');
+ const panoramaExames=await CL.obterProntuario(ctx,high.idInternacaoRN);
+ assert.ok(panoramaExames.examesCatalogo.length>=25);
+ assert.ok(panoramaExames.examesCatalogo.some(e=>e.nome==='Hemograma completo'));
+ assert.equal(panoramaExames.exames[0].resultado,'Resultado de teste');
  const listar=require('../lib/pacientes').listarPacientes;
  const lista=await listar(ctx,{situacao:'ativos'});assert.ok(lista.itens.some(r=>r.id_internacao===high.idInternacaoRN));
  assert.deepEqual((await listar({sessao:{perfil:'Setor',setor:'Outro'}},{situacao:'todos'})).itens,[]);
@@ -95,9 +100,20 @@ async function main(){
  await perfil.salvarFotoPerfil(ctx,'');
  const login=await A.autenticar({},'Teste','senha-teste');assert.ok(login.token);assert.ok((await one("SELECT token FROM sessoes WHERE nome='Teste'")).token.startsWith('sha256$'));assert.equal((await A.validarSessao(login.token)).perfil,'NIR');
  assert.ok(Array.isArray(login.permissoesMenu)&&login.permissoesMenu.length===12);assert.equal(login.permissoesMenu.find(p=>p.modulo_chave==='censo').visivel,true);
+ await q("INSERT INTO usuarios(nome,perfil,setor,senha_hash,status) VALUES('SenhaTeste','NIR','',$1,'Ativo')",[A.hashSenha('senha-teste')]);
+ const loginSenha=await A.autenticar({},'SenhaTeste','senha-teste'),outraSessao=await A.autenticar({},'SenhaTeste','senha-teste');
+ assert.ok(loginSenha.token&&outraSessao.token);
+ const sessaoPerfil={sessao:{nome:'SenhaTeste'},token:loginSenha.token};
+ await assert.rejects(perfil.alterarSenha(sessaoPerfil,{senhaAtual:'errada',novaSenha:'senha-nova',confirmarSenha:'senha-nova'}),/incorreta/);
+ await assert.rejects(perfil.alterarSenha(sessaoPerfil,{senhaAtual:'senha-teste',novaSenha:'senha-nova',confirmarSenha:'outra'}),/confere/);
+ await perfil.alterarSenha(sessaoPerfil,{senhaAtual:'senha-teste',novaSenha:'senha-nova',confirmarSenha:'senha-nova'});
+ assert.equal(await A.validarSessao(outraSessao.token),null);
+ assert.ok(await A.validarSessao(loginSenha.token));
+ await assert.rejects(A.autenticar({},'SenhaTeste','senha-teste'),/Nome ou senha/);
+ const loginNova=await A.autenticar({},'SenhaTeste','senha-nova');assert.ok(loginNova.token);
  await q("UPDATE usuarios SET perfil='SETOR',setor='UTIN 1' WHERE nome='Teste'");assert.equal(await A.validarSessao(login.token),null);
  const login2=await A.autenticar({},'Teste','senha-teste');assert.equal((await A.validarSessao(login2.token)).setor,'UTIN 1');await A.encerrarSessao({},login2.token);assert.equal(await A.validarSessao(login2.token),null);
- console.log('OK: sessão por hash, permissões atuais, revogação e logout.');
+ console.log('OK: sessão por hash, permissões atuais, revogação, troca de senha e logout.');
  console.log('Configurações — personalização do menu por perfil');
  const adminCtx={sessao:{nome:'Teste',perfil:'Administrador',setor:'',administrador:true}};
  const naoAdminCtx={sessao:{nome:'Teste',perfil:'NIR',setor:'',administrador:false}};

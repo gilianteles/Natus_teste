@@ -129,6 +129,8 @@
 .pep-grid span { font-size: .72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
 .pep-grid b { font-size: .95rem; }
 .pep-nascimento { background: linear-gradient(135deg, var(--info-soft), transparent); border-left: 5px solid var(--info); }
+.pep-exames-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pep-exames-chips .btn { font-size: .75rem; padding: .2rem .55rem; border-radius: 999px; }
 .pep-vinculo {
   display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border);
   border-radius: var(--radius-md); margin-bottom: 8px; cursor: pointer; transition: .15s ease; background: var(--card-2);

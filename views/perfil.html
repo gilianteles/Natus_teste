@@ -1,4 +1,97 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meu perfil</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"><script src="/natus-rpc.js"></script><!--@head--></head>
-<body class="nt-body"><div class="app-shell"><!--@rail--><section class="content"><header class="nt-topbar"><div><div class="nt-crumb">Assistência</div><h1 class="nt-title">Meu perfil</h1></div><div class="nt-actions"><!--@useractions--></div></header>
-<main class="nt-page"><section class="pep-card"><h2 id="nomePerfil">Identificação</h2><p id="funcaoPerfil"></p><img id="fotoPerfil" alt="Foto do perfil" width="96" height="96" hidden style="border-radius:50%;object-fit:cover"><label class="d-block my-3">Escolher foto<input type="file" id="arquivoPerfil" class="form-control" accept="image/jpeg,image/png,image/webp"></label><button id="salvarFoto" class="btn btn-natus" disabled>Salvar foto</button> <button id="removerFoto" class="btn btn-light" disabled>Remover foto</button><p role="status" id="msgPerfil"></p></section><div class="pep-cols mt-3"><section class="pep-card"><h2 class="h5">Aparência</h2><p>Tema neste dispositivo</p><button class="btn btn-light" onclick="NatusUI.definirTema('light',true)">Claro</button> <button class="btn btn-light" onclick="NatusUI.definirTema('dark',true)">Escuro</button></section><section class="pep-card"><h2 class="h5">Segurança</h2><button id="sairTodos" class="btn btn-light">Sair de todos os aparelhos</button></section></div></main></section></div></body></html>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"><link rel="stylesheet" href="/natus-perfil.css"><script src="/natus-rpc.js"></script><!--@head--></head>
+<body class="nt-body"><div class="app-shell"><!--@rail--><section class="content"><header class="nt-topbar"><div><div class="nt-crumb">Conta</div><h1 class="nt-title">Meu perfil</h1></div><div class="nt-actions"><!--@useractions--></div></header>
+<main class="nt-page">
+  <section class="mp2">
+    <section class="mp2-hero" aria-labelledby="mpNome">
+      <div class="mp2-photo">
+        <img id="fotoPerfil" alt="Foto do perfil" hidden>
+        <span id="mpIniciais" class="mp2-ini" aria-hidden="true">?</span>
+        <button type="button" id="escolherFoto" class="mp2-cam" title="Trocar minha foto" aria-label="Trocar minha foto"><i class="bi bi-camera"></i></button>
+        <input type="file" id="arquivoPerfil" accept="image/jpeg,image/png,image/webp" hidden>
+      </div>
+      <div class="mp2-who">
+        <span class="mp2-eyebrow">Meu perfil</span>
+        <h1 id="nomePerfil">Carregando…</h1>
+        <p id="funcaoPerfil"></p>
+        <div class="mp2-tags" id="mp2Tags"></div>
+        <p class="mp2-onde"><i class="bi bi-camera"></i> Sua foto aparece no menu ao lado do seu nome e no prontuário.</p>
+        <div class="mp2-photo-actions">
+          <button type="button" id="removerFoto" class="btn btn-light btn-sm" disabled>Remover foto</button>
+          <span id="statusFoto" class="mp2-hint" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </section>
+
+    <p id="msgPerfil" class="mp2-msg" role="status" aria-live="polite"></p>
+
+    <div class="mp2-grid">
+      <div class="mp2-col">
+        <section class="mp2-card">
+          <header>
+            <span class="mp2-ico t-azul"><i class="bi bi-person"></i></span>
+            <div><h2>Seus dados</h2><p>Como a equipe vê você no sistema.</p></div>
+          </header>
+          <dl class="mp2-dados">
+            <div><dt>Nome completo</dt><dd id="dadoNome">—</dd></div>
+            <div><dt>Login de acesso</dt><dd id="dadoLogin">—</dd></div>
+            <div><dt>Perfil</dt><dd id="dadoPerfil">—</dd></div>
+            <div><dt>Setor</dt><dd id="dadoSetor">—</dd></div>
+            <div><dt>Cargo / função</dt><dd id="dadoCargo">—</dd></div>
+            <div><dt>E-mail</dt><dd id="dadoEmail">—</dd></div>
+            <div><dt>Telefone</dt><dd id="dadoTelefone">—</dd></div>
+          </dl>
+          <p class="mp2-note"><i class="bi bi-info-circle"></i> Para alterar nome, perfil, setor ou e-mail, fale com o Administrador do sistema.</p>
+        </section>
+
+        <section class="mp2-card">
+          <header>
+            <span class="mp2-ico t-menta"><i class="bi bi-shield-lock"></i></span>
+            <div><h2>Trocar senha</h2><p>Use uma senha só sua, com pelo menos 6 caracteres.</p></div>
+          </header>
+          <form id="formSenha" autocomplete="off" novalidate>
+            <label class="mp2-field"><span>Senha atual</span><input class="form-control" type="password" id="senhaAtual" autocomplete="current-password" required></label>
+            <div class="mp2-two">
+              <label class="mp2-field"><span>Nova senha</span><input class="form-control" type="password" id="novaSenha" autocomplete="new-password" minlength="6" maxlength="200" required></label>
+              <label class="mp2-field"><span>Confirmar nova senha</span><input class="form-control" type="password" id="confirmarSenha" autocomplete="new-password" minlength="6" maxlength="200" required></label>
+            </div>
+            <div class="mp2-form-foot">
+              <small id="senhaForca" class="mp2-hint"></small>
+              <button type="submit" id="salvarSenha" class="btn btn-natus">Alterar senha</button>
+            </div>
+            <p id="msgSenha" class="mp2-msg" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+      </div>
+
+      <div class="mp2-col">
+        <section class="mp2-card">
+          <header>
+            <span class="mp2-ico t-lilas"><i class="bi bi-palette"></i></span>
+            <div><h2>Aparência</h2><p>Vale só para você, neste aparelho.</p></div>
+          </header>
+          <div class="mp2-themes" role="radiogroup" aria-label="Tema da tela">
+            <button type="button" class="mp2-theme is-light" id="temaClaro" role="radio" aria-checked="false">
+              <span class="mp2-theme-mock" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="mp2-theme-label"><i class="bi bi-sun"></i> Claro</span>
+            </button>
+            <button type="button" class="mp2-theme is-dark" id="temaEscuro" role="radio" aria-checked="false">
+              <span class="mp2-theme-mock" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="mp2-theme-label"><i class="bi bi-moon-stars"></i> Escuro</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="mp2-card">
+          <header>
+            <span class="mp2-ico t-ambar"><i class="bi bi-box-arrow-right"></i></span>
+            <div><h2>Segurança</h2><p>Esqueceu o Natus aberto em outro computador?</p></div>
+          </header>
+          <p class="mp2-note">Ao sair de todos os aparelhos, inclusive deste, será necessário entrar novamente.</p>
+          <button type="button" id="sairTodos" class="btn btn-light mp2-out"><i class="bi bi-box-arrow-right"></i> Sair de todos os aparelhos</button>
+          <p class="mp2-note"><i class="bi bi-shield-check"></i> O acesso e as alterações ficam registrados com seu nome no histórico do sistema.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+</main></section></div></body></html>

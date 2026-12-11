@@ -28,8 +28,8 @@ function render(nome, vars, titulo, ctx) {
   const extra = arquivo ? `\n  <script defer src="/${arquivo}?v=${shell.versao(arquivo)}"></script>` : '';
   html = html.replace('<!--@head-->', () => shell.head(extra));
   if (ctx) {
-    html = html.replace('<!--@rail-->', () => shell.rail({ ativo: ATIVO[nome], token: vars.token, adm: ctx.adm, nir: ctx.nir, admin: ctx.admin, setor: vars.setorParam || (ctx.nir ? 'UTIN 1' : ctx.setor), nome: vars.nomeUsuario, permissoes: ctx.permissoes }));
-    html = html.replace('<!--@useractions-->', () => shell.userActions({ nome: vars.nomeUsuario, perfil: vars.perfilUsuario, setor: ctx.nir ? '' : ctx.setor }));
+    html = html.replace('<!--@rail-->', () => shell.rail({ ativo: ATIVO[nome], token: vars.token, adm: ctx.adm, nir: ctx.nir, admin: ctx.admin, setor: vars.setorParam || (ctx.nir ? 'UTIN 1' : ctx.setor), nome: vars.nomeUsuario, perfil: vars.perfilUsuario, foto: vars.fotoUsuario, permissoes: ctx.permissoes }));
+    html = html.replace('<!--@useractions-->', () => shell.userActions({ nome: vars.nomeUsuario, perfil: vars.perfilUsuario, setor: ctx.nir ? '' : ctx.setor, foto: vars.fotoUsuario }));
   }
   // Valores dentro de scripts exigem escape JavaScript, não entidades HTML.
   html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, bloco => bloco.replace(/<\?!=\s*(\w+)\s*\?>/g,
@@ -84,7 +84,7 @@ module.exports = async function handler(req, res) {
     }
     if (!sessao) return res.status(200).send(render('login', { appUrl }));
 
-    const base = { token: '', csrf: SEC.csrfToken(token), cacheScope: SEC.csrfToken(token).slice(0, 24), appUrl, nomeUsuario: sessao.nome, perfilUsuario: sessao.perfil, setorUsuario: sessao.setor || '' };
+    const base = { token: '', csrf: SEC.csrfToken(token), cacheScope: SEC.csrfToken(token).slice(0, 24), appUrl, nomeUsuario: sessao.nome, perfilUsuario: sessao.perfil, setorUsuario: sessao.setor || '', fotoUsuario: sessao.foto || '' };
     const adm = ehPerfilAdministrativo(sessao.perfil), nir = ehPerfilNIR(sessao.perfil);
     const admin = ehPerfilAdministrador(sessao.perfil) || sessao.administrador === true;   // FASE 3: gestão de usuários
     const setorDe = padrao => (nir ? (String(q.setor || padrao).trim() || padrao) : sessao.setor);

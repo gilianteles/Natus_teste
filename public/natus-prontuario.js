@@ -55,7 +55,12 @@
     }
     const exames=document.createElement('section');
     exames.className='pep-card';
-    exames.innerHTML='<h2 class="h5">Resultados de exames</h2><form class="mb-4"><label class="d-block">Exame<input class="form-control" name="nome" maxlength="200" required></label><label class="d-block my-2">Resultado ou laudo<textarea class="form-control" name="resultado" rows="3" maxlength="8000" required></textarea></label><button class="btn btn-natus">Registrar resultado</button></form>'+
+    const catalogo=i.examesCatalogo||[];
+    const datalist=catalogo.length?'<datalist id="pepExamesCatalogo">'+catalogo.map(x=>'<option value="'+esc(x.nome)+'">'+esc(x.categoria)+'</option>').join('')+'</datalist>':'';
+    const chips=catalogo.length?'<div class="pep-exames-chips mb-2">'+catalogo.slice(0,18).map(x=>'<button type="button" class="btn btn-sm btn-light border" data-exame="'+esc(x.nome)+'" title="'+esc(x.categoria)+'">'+esc(x.nome)+'</button>').join('')+'</div>':'';
+    exames.innerHTML='<h2 class="h5">Resultados de exames</h2>'+
+      (catalogo.length?'<p class="small text-muted mb-2">Tabela de exames instalada: '+catalogo.length+' exames padronizados. Selecione um atalho ou digite o nome.</p>':'')+
+      '<form class="mb-4"><label class="d-block">Exame'+(catalogo.length?' <span class="text-muted small">(tabela de exames ou texto livre)</span>':'')+'<input class="form-control" name="nome" '+(catalogo.length?'list="pepExamesCatalogo" ':'')+'maxlength="200" required autocomplete="off"></label>'+datalist+chips+'<label class="d-block my-2">Resultado ou laudo<textarea class="form-control" name="resultado" rows="3" maxlength="8000" required></textarea></label><button class="btn btn-natus">Registrar resultado</button></form>'+
       (i.exames.length?i.exames.map(e=>'<article class="border-top py-2"><b>'+esc(e.nome)+'</b><div class="small text-muted">'+esc(e.data)+' · '+esc(e.autor)+'</div><div style="white-space:pre-wrap">'+esc(e.resultado)+'</div></article>').join(''):'Nenhum exame registrado nesta internação.');
     if(i.examesDisponiveis===false){
       exames.innerHTML='<h2 class="h5">Exames indisponíveis</h2><p>A tabela de exames ainda não foi instalada. Solicite a atualização do banco com npm run db:migrate.</p>';
@@ -64,6 +69,9 @@
       google.script.run.withSuccessHandler(()=>{toast('Resultado registrado.','ok');carregarProntuario();})
         .withFailureHandler(e=>{btn.disabled=false;toast(e.message,'erro');}).registrarExame(idAtual(),this.elements.nome.value,this.elements.resultado.value);
     };
+    if(i.examesDisponiveis!==false) exames.querySelectorAll('[data-exame]').forEach(function(b){
+      b.onclick=function(){const campo=exames.querySelector('input[name="nome"]');if(campo){campo.value=b.getAttribute('data-exame');campo.focus();}};
+    });
     const nav=document.createElement('nav');nav.className='ficha-nav';nav.ariaLabel='Seções da ficha';
     const secoes=[['rosto','Folha de rosto',rosto],['cadastro','Cadastro & Triagem',cadastro],['clinica','Prontuário',clinica],['exames',i.examesDisponiveis===false?'Exames':'Exames ('+i.exames.length+')',exames]];
     host.replaceChildren(header,nav);

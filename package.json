@@ -15,11 +15,11 @@
     "test:smoke:database": "node scripts/smoke-test.js"
   },
   "dependencies": {
-    "pg": "^8.13.0"
+    "pg": "^8.13.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.14",
-    "acorn": "^8.15.0",
-    "xlsx": "^0.18.5"
+    "acorn": "^8.15.0"
   }
 }

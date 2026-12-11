@@ -3,6 +3,7 @@
 'use strict';
 const el=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rpc=(fn,...a)=>new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...a));
+const MESES_CURTOS=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
 const setor=()=>typeof setorAtualParam!=='undefined'?setorAtualParam:(typeof setorAtual!=='undefined'?setorAtual:(el('filtroSetor')?.value||'TODOS'));
 const obst=()=>['PPP','CCO','CPNI'].includes(setor());
 let fields,dialog,request=0;
@@ -101,8 +102,13 @@ async function refresh(){
    el('loadingDashboard')?.before(area);
    area.querySelector('h3').textContent='Produção obstétrica · '+s+' · '+String(mes).padStart(2,'0')+'/'+ano;
    const graficos=el('nascCharts'), diario=graficos.nextElementSibling, tabela=diario.nextElementSibling;
+   const relMensal=document.createElement('section');relMensal.className='card p-3 mb-3';
+   relMensal.innerHTML='<h4>Relatório mensal completo · modelo ENTRADA</h4>'+
+     '<p class="small text-muted">Gera uma planilha XLSX com uma linha por RN (gemelares repetem os dados maternos) e salva um retrato do mês para reimpressão e auditoria.</p>'+
+     '<button id="btnGerarRelMensal" class="btn btn-natus fw-semibold"><i class="bi bi-file-earmark-excel me-1"></i>Gerar, salvar e baixar relatório mensal</button>'+
+     '<div id="relMensalStatus" class="small mt-2" role="status" aria-live="polite"></div><div id="relMensalLista"></div>';
    const menu=document.createElement('nav');menu.className='ficha-nav';menu.ariaLabel='Visualização do relatório';graficos.before(menu);
-   const blocos=[[graficos],[diario,tabela],[report]], nomes=['Gráficos do mês','Relatório diário','Comparativo anual'];
+   const blocos=[[graficos],[diario,tabela],[report],[relMensal]], nomes=['Gráficos do mês','Relatório diário','Comparativo anual','Relatório mensal'];
    const botoes=nomes.map((nome,k)=>{const b=document.createElement('button');b.textContent=nome;b.onclick=()=>abrir(k);menu.append(b);return b;});
    function abrir(k){blocos.forEach((items,j)=>{items.forEach(item=>item.hidden=j!==k);botoes[j].setAttribute('aria-pressed',String(k===j));});}
    const filtro=document.createElement('select');filtro.className='form-select mb-3';filtro.ariaLabel='Indicador do gráfico';
@@ -110,6 +116,11 @@ async function refresh(){
    ['Produção mensal',...Object.values(d.groups).map(g=>g.label)].forEach((nome,j)=>filtro.add(new Option(nome,j)));
    filtro.onchange=()=>cards.forEach((c,j)=>{c.hidden=j!==Number(filtro.value);c.className='col-12';});
    graficos.prepend(filtro);filtro.onchange();report.querySelector('h4').textContent='Comparativo por indicador · '+s;abrir(0);
+   const st=relMensal.querySelector('#relMensalStatus'),listaHost=relMensal.querySelector('#relMensalLista');
+   const baixarBase64=(nome,base64,mime)=>{const bin=atob(base64);const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([bytes],{type:mime||'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);};
+   const carregarLista=async()=>{const lista=await rpc('listarRelatoriosMensaisPPP',{setor:s,ano});if(!lista.length){listaHost.innerHTML='<p class="small text-muted mt-3">Nenhum relatório salvo para '+esc(s)+' em '+ano+'.</p>';return;}listaHost.innerHTML='<h5 class="mt-3">Relatórios salvos em '+ano+'</h5><div class="list-group">'+lista.map(r=>{const tot=(r.resumo&&r.resumo.total)||0;return '<div class="list-group-item d-flex justify-content-between align-items-center gap-2"><div><b>'+esc(MESES_CURTOS[(r.mes||1)-1])+' / '+esc(r.ano)+'</b><div class="small text-muted">'+tot+' nascimento(s) · '+esc(r.arquivoNome)+'</div></div><button class="btn btn-sm btn-outline-primary" data-rel="'+esc(r.id)+'"><i class="bi bi-download me-1"></i>Baixar XLSX</button></div>';}).join('')+'</div>';listaHost.querySelectorAll('[data-rel]').forEach(b=>b.onclick=async()=>{try{const r=await rpc('baixarRelatorioMensalPPP',{id:b.getAttribute('data-rel')});baixarBase64(r.arquivoNome,r.base64,r.mime);}catch(e){st.textContent=e.message;}});};
+   relMensal.querySelector('#btnGerarRelMensal').onclick=async function(){const b=this;b.disabled=true;st.textContent='Gerando relatório...';try{const r=await rpc('gerarRelatorioMensalPPP',{setor:s,ano,mes});const arq=await rpc('baixarRelatorioMensalPPP',{id:r.id});baixarBase64(arq.arquivoNome,arq.base64,arq.mime);st.textContent='Relatório salvo e baixado: '+r.arquivoNome+' ('+r.resumo.total+' nascimento(s)).';await carregarLista();}catch(e){st.textContent=e.message;}finally{b.disabled=false;}};
+   carregarLista().catch(e=>{listaHost.textContent=e.message;});
  }
  el('exportNasc').onclick=()=>{const rows=[['Indicador','Categoria','Quantidade','Denominador']];Object.values(d.groups).forEach(g=>Object.entries(g.counts).forEach(([k,v])=>rows.push([g.label,k,v,g.total])));Object.values(d.groups).forEach(g=>g.series.forEach(r=>{r.dias.forEach((v,j)=>rows.push([g.label+' diário',r.category+' / dia '+(j+1),v,'']));r.meses.forEach((v,j)=>rows.push([g.label+' mensal',r.category+' / mês '+(j+1),v,'']));}));d.diarios.forEach(r=>rows.push(['Diário',r.dia,r.nascimentos,'']));d.mensais.forEach(r=>rows.push(['Partos mensal',r.mes,r.partos,'']));const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/^[=+@-]/,"'").replace(/"/g,'""')+'"').join(';')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`nascimentos_${ano}_${mes}.csv`;a.click();URL.revokeObjectURL(url);};
  }catch(e){if(id===request)area.textContent=e.message;}

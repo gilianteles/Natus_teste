@@ -28,6 +28,19 @@ async function main(){
  assert.equal((await one('SELECT count(*)::int n FROM internacoes')).n,1);
  let dash=await N.obterDashboardNascimentos(ctx,{setor:'PPP',ano:2026,mes:9});
  assert.equal(dash.kpis.partos,1);assert.equal(dash.kpis.nascimentos,2);assert.equal(dash.kpis.vivos,2);assert.equal(dash.groups.R.counts.SIM,1);assert.equal(dash.groups.AA.counts.M,1);
+ // Relatório mensal completo (modelo ENTRADA): salva retrato e gera XLSX de 52 colunas.
+ const relMensal=await N.gerarRelatorioMensalPPP(ctx,{setor:'PPP',ano:2026,mes:9});
+ assert.equal(relMensal.resumo.total,2);assert.equal(relMensal.resumo.partos,1);assert.equal(relMensal.resumo.vivos,2);
+ assert.equal(relMensal.arquivoNome,'RELATORIO_ENTRADA_PPP_2026_09.xlsx');
+ const listaRel=await N.listarRelatoriosMensaisPPP(ctx,{setor:'PPP',ano:2026});assert.equal(listaRel.length,1);
+ const arqRel=await N.baixarRelatorioMensalPPP(ctx,{id:relMensal.id});
+ const XLSX=require('xlsx');const wbRel=XLSX.read(Buffer.from(arqRel.base64,'base64'),{type:'buffer'});
+ const linhasRel=XLSX.utils.sheet_to_json(wbRel.Sheets['ENTRADA'],{header:1,defval:''});
+ assert.equal(linhasRel.length,3);assert.equal(linhasRel[0].length,52);assert.equal(linhasRel[1][4],'Mãe fictícia');
+ assert.equal(linhasRel[1][5],25);assert.equal(linhasRel[1][51],'SET');assert.equal(linhasRel[2][51],'SET');
+ const relMensal2=await N.gerarRelatorioMensalPPP(ctx,{setor:'PPP',ano:2026,mes:9});
+ assert.equal(relMensal2.id,relMensal.id,'regravar o mesmo mês deve atualizar o retrato, não duplicar');
+ await assert.rejects(N.gerarRelatorioMensalPPP(ctx,{setor:'CPNI',ano:2026,mes:9}),/PPP ou CCO/);
  const restricted={sessao:{nome:'Setor',perfil:'SETOR',setor:'CCO'}};
  await assert.rejects(N.obterNascimentos(restricted,{idInternacao:m.idInternacao}));
  await assert.rejects(N.registrarNascimento(restricted,{...data,ordem:3}));

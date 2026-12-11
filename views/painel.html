@@ -187,6 +187,7 @@
     <div class="modal-dialog modal-lg">
       <div class="modal-content">
         <form id="formInternacao">
+          <input type="hidden" id="intIdPaciente">
           <div class="modal-header bg-success text-white">
             <h5 class="modal-title fw-bold"><i class="bi bi-person-plus-fill me-2"></i> Nova Internação</h5>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -838,6 +839,7 @@
       document.getElementById('intSexo').value = 'M';
       document.getElementById('intProcedencia').value = '';
       document.getElementById('intObservacaoProcedimento').value = '';
+      const idPac = document.getElementById('intIdPaciente'); if (idPac) idPac.value = '';
       // FASE 1: documentos e busca por CPF/Cartão SUS voltam ao estado inicial.
       const cpf = document.getElementById('intCpf'); if (cpf) cpf.value = '';
       const sus = document.getElementById('intCartaoSus'); if (sus) sus.value = '';
@@ -889,6 +891,7 @@
           document.getElementById('intCartaoSus').value = p.cartaoSus || '';
           document.getElementById('intTelefone').value = p.telefone || '';
           if (p.numeroProntuario) document.getElementById('intProntuario').value = p.numeroProntuario;
+          const idPac = document.getElementById('intIdPaciente'); if (idPac) idPac.value = p.idPaciente || '';
           const extra = res.internacaoAtiva ? ` · já internada em ${res.internacaoAtiva.setor}` : '';
           statusBuscaInternacao(`Paciente localizada: ${p.nome}${extra}. Dados preenchidos automaticamente.`, 'ok');
         } else {
@@ -897,6 +900,7 @@
           document.getElementById('intCpf').value = tipo === 'CPF' ? mascaraCpfPainel(doc) : '';
           document.getElementById('intCartaoSus').value = tipo === 'SUS' ? doc : '';
           document.getElementById('intTelefone').value = '';
+          const idPacNovo = document.getElementById('intIdPaciente'); if (idPacNovo) idPacNovo.value = '';
           statusBuscaInternacao('Nenhum cadastro encontrado. Formulário limpo para um novo registro rápido.', 'novo');
         }
       }).withFailureHandler(err => statusBuscaInternacao(err && err.message ? err.message : 'Falha ao consultar o documento.', 'erro'))
@@ -906,6 +910,7 @@
       document.getElementById('intBuscaDoc').value = '';
       document.getElementById('intCpf').value = '';
       document.getElementById('intCartaoSus').value = '';
+      const idPacLimpar = document.getElementById('intIdPaciente'); if (idPacLimpar) idPacLimpar.value = '';
       statusBuscaInternacao('Formulário pronto para novo cadastro rápido.', 'novo');
       document.getElementById('intNome').focus();
     }
@@ -2194,6 +2199,7 @@
         ig: (['ALCON 1','ALCON 2'].includes(String(setorAtualParam).trim().toUpperCase()) && document.getElementById('intTipoPaciente').value === 'MAE') ? '' : document.getElementById('intIG').value,
         observacaoProcedimento: document.getElementById('intObservacaoProcedimento').value
       };
+      payload.idPaciente = (document.getElementById('intIdPaciente') || {}).value || '';
 
       const btn = e.submitter;
       travarBotao(btn, 'Registrando Internação...');
