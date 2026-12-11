@@ -55,19 +55,22 @@
     return new Promise(function (ok, fail) {
       if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return fail(new Error('Use uma foto JPG, PNG ou WEBP.'));
       if (file.size > 8 * 1024 * 1024) return fail(new Error('Escolha uma imagem de até 8 MB.'));
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function () {
-        try {
-          var c = document.createElement('canvas'); c.width = c.height = 240;
-          var lado = Math.min(img.width, img.height);
-          c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 240, 240);
-          URL.revokeObjectURL(url);
-          ok(c.toDataURL('image/jpeg', 0.84));
-        } catch (e) { URL.revokeObjectURL(url); fail(e); }
+      var leitor = new FileReader();
+      leitor.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var c = document.createElement('canvas'); c.width = c.height = 240;
+            var lado = Math.min(img.width, img.height);
+            c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 240, 240);
+            ok(c.toDataURL('image/jpeg', 0.84));
+          } catch (e) { fail(new Error('Não foi possível processar esta imagem. Tente outro arquivo JPG ou PNG.')); }
+        };
+        img.onerror = function () { fail(new Error('Não foi possível ler esta imagem. Use um arquivo JPG ou PNG.')); };
+        img.src = String(leitor.result || '');
       };
-      img.onerror = function () { URL.revokeObjectURL(url); fail(new Error('Não foi possível ler esta imagem.')); };
-      img.src = url;
+      leitor.onerror = function () { fail(new Error('Não foi possível abrir o arquivo. Tente novamente.')); };
+      leitor.readAsDataURL(file);
     });
   }
 

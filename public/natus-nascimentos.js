@@ -107,6 +107,7 @@ async function refresh(){
      '<p class="small text-muted">Gera uma planilha XLSX com uma linha por RN (gemelares repetem os dados maternos) e salva um retrato do mês para reimpressão e auditoria.</p>'+
      '<button id="btnGerarRelMensal" class="btn btn-natus fw-semibold"><i class="bi bi-file-earmark-excel me-1"></i>Gerar, salvar e baixar relatório mensal</button>'+
      '<div id="relMensalStatus" class="small mt-2" role="status" aria-live="polite"></div><div id="relMensalLista"></div>';
+   report.after(relMensal);
    const menu=document.createElement('nav');menu.className='ficha-nav';menu.ariaLabel='Visualização do relatório';graficos.before(menu);
    const blocos=[[graficos],[diario,tabela],[report],[relMensal]], nomes=['Gráficos do mês','Relatório diário','Comparativo anual','Relatório mensal'];
    const botoes=nomes.map((nome,k)=>{const b=document.createElement('button');b.textContent=nome;b.onclick=()=>abrir(k);menu.append(b);return b;});
@@ -116,6 +117,9 @@ async function refresh(){
    ['Produção mensal',...Object.values(d.groups).map(g=>g.label)].forEach((nome,j)=>filtro.add(new Option(nome,j)));
    filtro.onchange=()=>cards.forEach((c,j)=>{c.hidden=j!==Number(filtro.value);c.className='col-12';});
    graficos.prepend(filtro);filtro.onchange();report.querySelector('h4').textContent='Comparativo por indicador · '+s;abrir(0);
+    const atalho=document.createElement('button');atalho.id='btnRelMensalAtalho';atalho.className='btn btn-natus mb-3 ms-2';atalho.innerHTML='<i class="bi bi-file-earmark-excel me-1"></i>Relatório mensal (XLSX)';
+    atalho.onclick=()=>{abrir(3);relMensal.scrollIntoView({behavior:'smooth',block:'center'});relMensal.querySelector('#btnGerarRelMensal').click();};
+    el('exportNasc').after(atalho);
    const st=relMensal.querySelector('#relMensalStatus'),listaHost=relMensal.querySelector('#relMensalLista');
    const baixarBase64=(nome,base64,mime)=>{const bin=atob(base64);const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([bytes],{type:mime||'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);};
    const carregarLista=async()=>{const lista=await rpc('listarRelatoriosMensaisPPP',{setor:s,ano});if(!lista.length){listaHost.innerHTML='<p class="small text-muted mt-3">Nenhum relatório salvo para '+esc(s)+' em '+ano+'.</p>';return;}listaHost.innerHTML='<h5 class="mt-3">Relatórios salvos em '+ano+'</h5><div class="list-group">'+lista.map(r=>{const tot=(r.resumo&&r.resumo.total)||0;return '<div class="list-group-item d-flex justify-content-between align-items-center gap-2"><div><b>'+esc(MESES_CURTOS[(r.mes||1)-1])+' / '+esc(r.ano)+'</b><div class="small text-muted">'+tot+' nascimento(s) · '+esc(r.arquivoNome)+'</div></div><button class="btn btn-sm btn-outline-primary" data-rel="'+esc(r.id)+'"><i class="bi bi-download me-1"></i>Baixar XLSX</button></div>';}).join('')+'</div>';listaHost.querySelectorAll('[data-rel]').forEach(b=>b.onclick=async()=>{try{const r=await rpc('baixarRelatorioMensalPPP',{id:b.getAttribute('data-rel')});baixarBase64(r.arquivoNome,r.base64,r.mime);}catch(e){st.textContent=e.message;}});};
