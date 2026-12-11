@@ -179,3 +179,52 @@ Mantidas como no original; vale revisar com a equipe:
 1. **Transferência a partir do ALCON** encerra a internação e libera o vínculo, mas **não cria internação no setor de destino** (o ramo ALCON é executado antes do ramo de transferência interna).
 2. **Alta da Mãe no ALCON**: a internação anterior do RN vira "Encerrado - Binômio" sem registro de saída, e uma nova é aberta; no censo de pacientes-dia o RN pode ser contado em duplicidade (a ocupação física do leito não é afetada).
 3. `Setores.Leitos_Ativos` é apenas o número inicial de leitos informado na criação do setor.
+# Natus · Radar SUS e ficha da maternidade
+
+## Atualizar o Natus
+Use a configuração PostgreSQL do Natus existente. Na pasta natus, com DATABASE_URL definida no ambiente, execute npm ci e npm run db:migrate antes de iniciar a nova versão. A migração acrescenta a tabela de resultados de exames. Para rodar localmente, use npm run dev.
+
+## Carregar o Radar SUS
+O motor DATASUS fornecido pelo Pulse usa node:sqlite. Use Node 24 no servidor do Radar e espaço persistente para os pacotes e o índice. No Windows o importador usa tar.exe com suporte a 7z. No Linux instale bsdtar (libarchive-tools). No macOS, disponibilize o executável bsdtar ou ajuste o caminho no importador.
+
+1. Na pasta natus, execute node scripts/radar-sync.mjs para buscar e indexar o pacote mensal pelo FTP do DATASUS. A rede do servidor precisa permitir FTP passivo.
+2. Para importar um pacote já baixado, coloque o arquivo original BDSIA no diretório data/datasus e execute node scripts/radar-sync.mjs NOME_DO_PACOTE.exe. Use o nome real, sem renomear. A extração lê o conteúdo compactado.
+3. O índice fica em data/sus.sqlite. Se já tem um índice compatível do Pulse, use PULSO_SUS_DB_PATH com o caminho absoluto da cópia consistente. PULSO_DATASUS_DIR permite mudar a pasta dos pacotes.
+4. Entre com perfil de gestão e abra Radar SUS. Confira a competência exibida. Para comparar meses são necessárias duas competências indexadas. Para atualizar pelo painel, use Sincronizar DATASUS com perfil Administrador. A lista de procedimentos acompanhados guarda os códigos neste navegador. O validador reproduz as regras SIA/BPA/APAC do Pulse. A conferência hospitalar de AIH continua no fluxo do SAME.
+
+## Natus na Vercel
+Hospede o serviço do Radar em um servidor com volume persistente. Nesse servidor, configure NATUS_RADAR_KEY com um segredo aleatório de pelo menos 32 caracteres e execute node scripts/radar-service.js. O serviço escuta 127.0.0.1:8787. Configure um proxy HTTPS para /consulta. HOST e PORT permitem ajustar a interface e a porta. Faça a importação no mesmo volume do serviço.
+
+Na Vercel, configure NATUS_RADAR_URL com a URL HTTPS completa terminada em /consulta e NATUS_RADAR_KEY com o mesmo segredo. Publique a nova versão do Natus após a migração. Em instalação local única, deixe NATUS_RADAR_URL ausente para consultar o índice no próprio processo.
+
+## Ficha por internação
+Abra o prontuário pelo censo ou Kanban. A folha de rosto identifica o leito, o binômio e os dados ao nascer disponíveis. Cadastro & Triagem mostra o cadastro e os acolhimentos vinculados à internação e ao paciente. Em internações ativas, Editar cadastro da internação abre o editor do censo. O registro de acolhimento continua no módulo ACR.
+
+Em Prontuário, a seleção de CID ou SIGTAP insere o código, a descrição e a competência nos campos Avaliação ou Plano da evolução SOAP. A equipe pode conferir a seleção antes de gravar. Em Exames, o resultado textual fica vinculado à internação com autor e horário de registro. Mãe e cada RN possuem fichas independentes.
+
+## Instalação de exames, folha de rosto e perfil no Windows
+1. Extraia o ZIP e abra o PowerShell na pasta natus, que contém package.json. Instale Node 24 e tenha a conexão PostgreSQL da instância Natus em mãos.
+2. Configure a conexão e instale as dependências. A forma mais simples é criar um arquivo `.env` na pasta natus (copie `.env.example` e troque a URL de exemplo pela conexão fornecida pelo seu banco). Também funciona definir a variável no terminal:
+```powershell
+Copy-Item .env.example .env
+notepad .env   # informe DATABASE_URL do banco de produção
+npm ci
+npm run db:migrate
+```
+Alternativa sem arquivo `.env`:
+```powershell
+$env:DATABASE_URL = 'postgresql://USUARIO:SENHA@HOST:5432/BANCO'
+npm ci
+npm run db:migrate
+```
+3. Confira a mensagem de sucesso. A migração cria exames_internacao no banco da maternidade, ficha_alertas, o campo de foto em usuarios, tabela_exames e relatorios_mensais. No editor SQL do banco, confirme as tabelas com:
+```sql
+SELECT to_regclass('exames_internacao'), to_regclass('ficha_alertas'),
+       to_regclass('tabela_exames'), to_regclass('relatorios_mensais');
+```
+Se não conseguir obter a `DATABASE_URL`, abra `db/instalar_tabelas_pendentes.sql`, copie o conteúdo para o editor SQL do provedor e execute. É idempotente e cria apenas o que estiver faltando; o catálogo de 25 exames continua na migração `20261211_tabela_exames.sql`.
+4. Para conferir localmente, mantenha as variáveis de ambiente da instalação e execute npm run dev. Abra Pacientes, selecione uma internação de teste, registre um resultado em Exames e reabra a ficha. Para produção, configure DATABASE_URL também na aplicação e publique a versão atualizada.
+5. Para o Radar, siga as seções “Carregar o Radar SUS” e “Natus na Vercel” acima. A migração PostgreSQL e a importação mensal BDSIA são etapas independentes.
+
+## Uso da atualização
+Na folha de rosto, alergias e problemas pertencem à internação selecionada. O profissional da evolução nova vem da sessão autenticada. Em Meu perfil, escolha uma foto e confirme em Salvar foto. A aparência é local ao dispositivo. Em Dashboard Geral, selecione PPP ou CCO, mês e ano. Alterne entre gráficos do mês, relatório diário e comparativo anual. O seletor de indicador inclui Robson, profissional, posição, turno e Apgar conforme os registros de nascimento. O CSV reúne as séries do setor selecionado.

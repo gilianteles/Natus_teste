@@ -29,7 +29,7 @@ function render(nome, vars, titulo, ctx) {
   html = html.replace('<!--@head-->', () => shell.head(extra));
   if (ctx) {
     html = html.replace('<!--@rail-->', () => shell.rail({ ativo: ATIVO[nome], token: vars.token, adm: ctx.adm, nir: ctx.nir, admin: ctx.admin, setor: vars.setorParam || (ctx.nir ? 'UTIN 1' : ctx.setor), nome: vars.nomeUsuario, perfil: vars.perfilUsuario, foto: vars.fotoUsuario, permissoes: ctx.permissoes }));
-    html = html.replace('<!--@useractions-->', () => shell.userActions({ nome: vars.nomeUsuario, perfil: vars.perfilUsuario, setor: ctx.nir ? '' : ctx.setor, foto: vars.fotoUsuario }));
+    html = html.replace('<!--@useractions-->', () => shell.userActions());
   }
   // Valores dentro de scripts exigem escape JavaScript, não entidades HTML.
   html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, bloco => bloco.replace(/<\?!=\s*(\w+)\s*\?>/g,
