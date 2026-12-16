@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var el = function (id) { return document.getElementById(id); };
+  var rotuloSetor = function (v) { return (window.NatusEscape && NatusEscape.rotuloSetor) ? NatusEscape.rotuloSetor(v) : (String(v == null ? '' : v).trim().toUpperCase() === 'UEN' ? 'Leito Extra CCO Neonatal' : String(v == null ? '' : v)); };
   var rpc = function (fn) {
     var a = Array.prototype.slice.call(arguments, 1);
     return new Promise(function (ok, fail) {
@@ -33,16 +34,16 @@
     var p = dados || {};
     nomeAtual = p.nome_completo || p.nome || '';
     el('nomePerfil').textContent = nomeAtual || 'Seu nome';
-    el('funcaoPerfil').textContent = [p.cargo, p.perfil, p.setor].filter(Boolean).join(' · ');
+    el('funcaoPerfil').textContent = [p.cargo, p.perfil, rotuloSetor(p.setor)].filter(Boolean).join(' · ');
     el('dadoNome').textContent = p.nome_completo || '—';
     el('dadoLogin').textContent = p.nome || '—';
     el('dadoPerfil').textContent = p.perfil || '—';
-    el('dadoSetor').textContent = p.setor || '—';
+    el('dadoSetor').textContent = rotuloSetor(p.setor) || '—';
     el('dadoCargo').textContent = p.cargo || '—';
     el('dadoEmail').textContent = p.email || '—';
     el('dadoTelefone').textContent = p.telefone || '—';
     var tags = el('mp2Tags'); tags.innerHTML = '';
-    [['Perfil: ' + (p.perfil || '—'), 't-azul'], [p.setor || '', 't-menta'], [p.administrador ? 'Administrador' : '', 't-ambar']]
+    [['Perfil: ' + (p.perfil || '—'), 't-azul'], [rotuloSetor(p.setor) || '', 't-menta'], [p.administrador ? 'Administrador' : '', 't-ambar']]
       .filter(function (x) { return x[0] && x[0] !== 'Perfil: —'; })
       .forEach(function (x) {
         var s = document.createElement('span'); s.className = 'mp2-tag ' + x[1]; s.textContent = x[0]; tags.append(s);

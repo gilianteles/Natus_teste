@@ -11,6 +11,7 @@
 
   var el = function (id) { return document.getElementById(id); };
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  var rotuloSetor = function (v) { return (window.NatusEscape && NatusEscape.rotuloSetor) ? NatusEscape.rotuloSetor(v) : (String(v == null ? '' : v).trim().toUpperCase() === 'UEN' ? 'Leito Extra CCO Neonatal' : String(v == null ? '' : v)); };
   var chamar = function (nome, args) { return new Promise(function (res, rej) { window.google.script.run.withSuccessHandler(res).withFailureHandler(rej)[nome].apply(null, args); }); };
 
   function toast(msg, tipo) {
@@ -53,7 +54,7 @@
     if (!somLigado || !('speechSynthesis' in window) || !c) return;
     try {
       var texto = 'Senha ' + (c.senha ? c.senha.split('').join(' ') : '') + '. ' + (c.nome || '') +
-        '.' + (c.consultorio || c.destino || c.setor ? ' Compareça a ' + (c.consultorio || c.destino || c.setor) + '.' : '');
+        '.' + (c.consultorio || c.destino || c.setor ? ' Compareça a ' + rotuloSetor(c.consultorio || c.destino || c.setor) + '.' : '');
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(texto);
       u.lang = 'pt-BR'; u.rate = 0.95;
@@ -66,7 +67,7 @@
     var semChamada = !atual;
     el('tvSenha').textContent = semChamada ? '—' : atual.senha;
     el('tvNome').textContent = semChamada ? 'Aguardando chamada…' : atual.nome;
-    el('tvDestino').textContent = semChamada ? '—' : (atual.consultorio || atual.destino || atual.setor || 'Recepção');
+    el('tvDestino').textContent = semChamada ? '—' : rotuloSetor(atual.consultorio || atual.destino || atual.setor || 'Recepção');
     el('tvHora').textContent = semChamada ? '' : (atual.repeticoes > 1 ? 'Chamada repetida (' + atual.repeticoes + 'ª vez) · ' : '') + atual.chamadoEm;
     el('tvAtual').classList.toggle('sem-chamada', semChamada);
   }
@@ -76,7 +77,7 @@
     ul.innerHTML = lista.map(function (c) {
       return '<li><span class="tv-u-senha">' + esc(c.senha) + '</span>' +
         '<span class="tv-u-nome">' + esc(c.nome) + '</span>' +
-        '<span class="tv-u-dest">' + esc(c.consultorio || c.destino || c.setor || '—') + '</span></li>';
+        '<span class="tv-u-dest">' + esc(rotuloSetor(c.consultorio || c.destino || c.setor || '—')) + '</span></li>';
     }).join('');
   }
 
@@ -109,17 +110,17 @@
       var setores = {};
       fila.forEach(function (f) { if (f.destino) setores[f.destino] = 1; });
       var dl = el('tvSetores');
-      if (dl) dl.innerHTML = Object.keys(setores).map(function (s) { return '<option value="' + esc(s) + '"></option>'; }).join('');
+      if (dl) dl.innerHTML = Object.keys(setores).map(function (s) { return '<option value="' + esc(rotuloSetor(s)) + '"></option>'; }).join('');
       var tb = el('tvFilaBody');
       tb.innerHTML = fila.length ? fila.map(function (f) {
         return '<tr><td><b>' + esc(f.nome) + '</b></td>' +
           '<td><span class="badge ' + corRisco(f.risco) + '">' + esc(ROTULO_RISCO[f.risco] || f.risco || '—') + '</span></td>' +
-          '<td>' + esc(f.destino || '—') + '</td><td>' + f.minutosEspera + ' min</td>' +
+          '<td>' + esc(rotuloSetor(f.destino) || '—') + '</td><td>' + f.minutosEspera + ' min</td>' +
           '<td class="text-end"><button class="btn btn-sm btn-natus" data-chamar-at="' + esc(f.idAtendimento) + '"><i class="bi bi-megaphone"></i> Chamar</button></td></tr>';
       }).join('') : '<tr><td colspan="5" class="text-center text-muted py-3">Nenhum paciente aguardando agora.</td></tr>';
       var rb = el('tvRecentesBody');
       rb.innerHTML = recentes.length ? recentes.map(function (c) {
-        return '<tr><td><b>' + esc(c.senha) + '</b></td><td>' + esc(c.nome) + '</td><td>' + esc(c.consultorio || c.destino || c.setor || '—') + '</td>' +
+        return '<tr><td><b>' + esc(c.senha) + '</b></td><td>' + esc(c.nome) + '</td><td>' + esc(rotuloSetor(c.consultorio || c.destino || c.setor || '—')) + '</td>' +
           '<td>' + esc(c.status) + (c.repeticoes > 1 ? ' (' + c.repeticoes + 'x)' : '') + '</td>' +
           '<td class="text-end"><button class="btn btn-sm btn-light" data-rechamar="' + esc(c.idChamada) + '"' + (c.status !== 'Ativa' ? '' : '') + '><i class="bi bi-arrow-repeat"></i> Rechamar</button></td></tr>';
       }).join('') : '<tr><td colspan="5" class="text-center text-muted py-3">Sem chamadas hoje.</td></tr>';
@@ -158,7 +159,7 @@
       var modal = el('tvConsoleModal');
       if (modal) modal.addEventListener('show.bs.modal', carregarConsole);
       var st = el('tvSetor'); if (st && !st.value) st.value = CFG.setorUsuario || '';
-      el('tvRodapeSetor').textContent = 'Operador: ' + (CFG.operador || '') + (CFG.setorUsuario ? ' · ' + CFG.setorUsuario : '');
+      el('tvRodapeSetor').textContent = 'Operador: ' + (CFG.operador || '') + (CFG.setorUsuario ? ' · ' + rotuloSetor(CFG.setorUsuario) : '');
     }
 
     var btSom = el('tvSomToggle');

@@ -1,5 +1,6 @@
 (() => {
   const el=id=>document.getElementById(id);
+  const rotuloSetor=v=>(window.NatusEscape&&NatusEscape.rotuloSetor)?NatusEscape.rotuloSetor(v):(String(v??'').trim().toUpperCase()==='UEN'?'Leito Extra CCO Neonatal':String(v??''));
   let pagina=0,versao=0,filtro={situacao:'ativos'};
   function carregar(){
     const v=++versao;
@@ -9,7 +10,7 @@
       if(v!==versao)return;
       for(const p of itens){
         const row=el('lista').insertRow();
-        for(const valor of [[p.nome,p.tipo_paciente,p.data_nascimento].filter(Boolean).join(' · '),p.numero_prontuario,[p.setor_nome,p.leito].filter(Boolean).join(' / '),p.data_hora_entrada,p.status])row.insertCell().textContent=valor||'—';
+        for(const valor of [[p.nome,p.tipo_paciente,p.data_nascimento].filter(Boolean).join(' · '),p.numero_prontuario,[rotuloSetor(p.setor_nome),p.leito].filter(Boolean).join(' / '),p.data_hora_entrada,p.status])row.insertCell().textContent=valor||'—';
         const link=document.createElement('a');link.textContent='Abrir prontuário';link.href='/?'+new URLSearchParams({view:'prontuario',id:p.id_internacao});row.insertCell().append(link);
       }
       el('aviso').textContent=itens.length?'Página '+(pagina+1)+' · '+itens.length+' internações':'Nenhuma internação encontrada com esses filtros.';

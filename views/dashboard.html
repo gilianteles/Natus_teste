@@ -212,7 +212,7 @@
     const appUrl = "<?!= appUrl ?>";
     let setorAtual = "<?!= setorParam ?>";
     const ROTULO_SETOR = { 'UEN': 'Leito Extra CCO Neonatal' };
-    function rotuloSetor(valor) { return ROTULO_SETOR[String(valor || '').trim().toUpperCase()] || String(valor || ''); }
+    function rotuloSetor(valor) { return (window.NatusEscape && NatusEscape.rotuloSetor) ? NatusEscape.rotuloSetor(valor) : (ROTULO_SETOR[String(valor || '').trim().toUpperCase()] || String(valor || '')); }
 
     let chartOcup = null;
     let chartProc = null;
@@ -456,7 +456,7 @@
       chartProc = new Chart(document.getElementById('chartProcedencia'), {
         type: 'doughnut',
         data: {
-          labels: Object.keys(data.estatisticas.procedencia),
+          labels: Object.keys(data.estatisticas.procedencia).map(rotuloSetor),
           datasets: [{
             data: Object.values(data.estatisticas.procedencia),
             backgroundColor: ['#0FA394', '#38BDF8', '#A78BFA', '#F87171', '#94A3B8']
@@ -483,7 +483,7 @@
       chartGiro = new Chart(document.getElementById('chartGiros'), {
         type: 'bar',
         data: {
-          labels: Object.keys(data.estatisticas.girosPorLeito),
+          labels: Object.keys(data.estatisticas.girosPorLeito).map(rotuloSetor),
           datasets: [{
             label: 'Saídas no Mês',
             data: Object.values(data.estatisticas.girosPorLeito),

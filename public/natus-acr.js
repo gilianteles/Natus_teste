@@ -11,6 +11,7 @@
   var el = function (id) { return document.getElementById(id); };
   var soDigitos = function (v) { return String(v == null ? '' : v).replace(/\D/g, ''); };
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  var rotuloSetor = function (v) { return (window.NatusEscape && NatusEscape.rotuloSetor) ? NatusEscape.rotuloSetor(v) : (String(v == null ? '' : v).trim().toUpperCase() === 'UEN' ? 'Leito Extra CCO Neonatal' : String(v == null ? '' : v)); };
   var hoje = function () { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
 
   function mascaraCPF(v) {
@@ -62,7 +63,7 @@
   function renderResumo(pac, internacao, atendimento) {
     var r = el('acrPacienteResumo');
     var tags = '<span class="tag"><i class="bi bi-check2-circle me-1"></i>Paciente cadastrada</span>';
-    if (internacao) tags += ' <span class="tag" style="background:var(--warn-soft);color:var(--warn)"><i class="bi bi-hospital me-1"></i>Internada em ' + esc(internacao.setor) + (internacao.numeroLeito ? ' · ' + esc(internacao.numeroLeito) : '') + '</span>';
+    if (internacao) tags += ' <span class="tag" style="background:var(--warn-soft);color:var(--warn)"><i class="bi bi-hospital me-1"></i>Internada em ' + esc(rotuloSetor(internacao.setor)) + (internacao.numeroLeito ? ' · ' + esc(internacao.numeroLeito) : '') + '</span>';
     else tags += ' <span class="tag" style="background:var(--slate-soft);color:var(--slate)">Sem internação ativa</span>';
     if (atendimento) tags += ' <span class="tag" style="background:var(--bad-soft);color:var(--bad)"><i class="bi bi-hourglass-split me-1"></i>ACR ' + esc(atendimento.status) + ' · ' + esc(atendimento.risco) + '</span>';
     r.className = 'acr-paciente-card mt-2';
@@ -215,7 +216,7 @@
     }
     body.innerHTML = lista.map(function (a) {
       var espera = a.minutosEspera >= 60 ? Math.floor(a.minutosEspera / 60) + 'h' + String(a.minutosEspera % 60).padStart(2, '0') : a.minutosEspera + 'min';
-      var destino = a.setorInternacao ? ('<div class="small text-muted"><i class="bi bi-hospital me-1"></i>' + esc(a.setorInternacao) + (a.leitoInternacao ? ' · ' + esc(a.leitoInternacao) : '') + '</div>') : (a.destino ? '<div class="small text-muted"><i class="bi bi-arrow-right me-1"></i>' + esc(a.destino) + '</div>' : '');
+      var destino = a.setorInternacao ? ('<div class="small text-muted"><i class="bi bi-hospital me-1"></i>' + esc(rotuloSetor(a.setorInternacao)) + (a.leitoInternacao ? ' · ' + esc(a.leitoInternacao) : '') + '</div>') : (a.destino ? '<div class="small text-muted"><i class="bi bi-arrow-right me-1"></i>' + esc(rotuloSetor(a.destino)) + '</div>' : '');
       return '<tr>' +
         '<td><div class="fw-semibold">' + esc(a.nome) + '</div><div class="small text-muted">' + esc(a.dataHoraEntrada) + ' · espera ' + espera + '</div>' + destino + '</td>' +
         '<td>' + riscoPill(a.risco) + '</td>' +
@@ -268,7 +269,7 @@
     var linhas = [
       ['Paciente', a.nome], ['Nascimento', a.dataNascimento || '—'], ['CPF', a.cpf ? mascaraCPF(a.cpf) : '—'],
       ['Cartão SUS', a.cartaoSus || '—'], ['Telefone', a.telefone || '—'], ['Entrada', a.dataHoraEntrada],
-      ['Risco', a.risco], ['Situação', ROTULO_STATUS[a.status] || a.status], ['Destino', a.destino || '—'],
+      ['Risco', a.risco], ['Situação', ROTULO_STATUS[a.status] || a.status], ['Destino', rotuloSetor(a.destino) || '—'],
       ['Queixa', a.queixa || '—'], ['Observações', a.observacao || '—'], ['Registrado por', a.registradoPor || '—']
     ];
     var html = '<div class="table-responsive"><table class="table table-sm mb-0">' + linhas.map(function (l) {

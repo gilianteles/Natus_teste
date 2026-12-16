@@ -64,7 +64,8 @@
       </article>
       <article class="nt-kpi t-bad d-none" id="cardEvasoesHoje">
         <div class="nt-kpi-top"><span class="nt-kpi-label">Evasões Hoje</span><span class="nt-kpi-icon"><i class="bi bi-door-open-fill"></i></span></div>
-        <div class="nt-kpi-value" id="kpi-evasoes">0</div>
+          <div class="nt-kpi-value" id="kpi-evasoes">0</div>
+        <div class="nt-kpi-sub"><span><i class="bi bi-sun-fill me-1"></i>Diurno <strong id="kpi-evasoes-diurno">0</strong></span><span><i class="bi bi-moon-stars-fill me-1"></i>Noturno <strong id="kpi-evasoes-noturno">0</strong></span></div>
       </article>
       <article class="nt-kpi t-warn">
         <div class="nt-kpi-top"><span class="nt-kpi-label">Transferências Hoje</span><span class="nt-kpi-icon"><i class="bi bi-arrow-left-right"></i></span></div>
@@ -731,7 +732,7 @@
 
     const OPCOES_ORIGEM_BASE = ["DOMICILIAR", "ADMISSÃO", "CCO", "PPP", "CPNI", "UCINCA", "UCINCO", "UTIN 1", "UTIN 2", "UTIN 3", "ALCON 1", "ALCON 2", "SRPA", "UEN", "OUTRO HOSPITAL", "VAGA ZERO", "VIA PÚBLICA"];
     const ROTULO_SETOR = { "UEN": "Leito Extra CCO Neonatal" };
-    function rotuloSetor(valor) { return ROTULO_SETOR[String(valor || '').trim().toUpperCase()] || String(valor || ''); }
+    function rotuloSetor(valor) { return (window.NatusEscape && NatusEscape.rotuloSetor) ? NatusEscape.rotuloSetor(valor) : (ROTULO_SETOR[String(valor || '').trim().toUpperCase()] || String(valor || '')); }
     const OPCOES_PROCEDENCIA_EXTERNA = [
       "HSP. ADRIANO JORGE","FND. ALFREDO DA MATA","MAT. ALVORADA","MAT. AZILDA MARREIRO",
       "MAT. BALBINA MESTRINHO","HSP. CHAPOT PREVOST","MAT. DONA LINDU","HSP. DR. FAJARDO",
@@ -897,7 +898,7 @@
           document.getElementById('intTelefone').value = p.telefone || '';
           if (p.numeroProntuario) document.getElementById('intProntuario').value = p.numeroProntuario;
           const idPac = document.getElementById('intIdPaciente'); if (idPac) idPac.value = p.idPaciente || '';
-          const extra = res.internacaoAtiva ? ` · já internada em ${res.internacaoAtiva.setor}` : '';
+          const extra = res.internacaoAtiva ? ` · já internada em ${rotuloSetor(res.internacaoAtiva.setor)}` : '';
           statusBuscaInternacao(`Paciente localizada: ${p.nome}${extra}. Dados preenchidos automaticamente.`, 'ok');
         } else {
           document.getElementById('intNome').value = '';
@@ -1180,7 +1181,7 @@
           <div class="list-group-item d-flex justify-content-between align-items-center">
             <div>
               <strong>${NatusEscape.html(p.nome)}</strong>
-              <div class="small text-muted">Entrada: ${NatusEscape.html(p.dataInternacao || '-')} · Origem: ${NatusEscape.html(p.procedencia || '-')}</div>
+              <div class="small text-muted">Entrada: ${NatusEscape.html(p.dataInternacao || '-')} · Origem: ${NatusEscape.html(rotuloSetor(p.procedencia || '-'))}</div>
             </div>
             <button type="button" class="btn btn-sm btn-primary fw-semibold" onclick="abrirAtribuirLeito('${NatusEscape.js(p.idInternacao)}', '${NatusEscape.js(p.nome)}')">
               <i class="bi bi-house-add-fill me-1"></i> Atribuir Leito
@@ -1205,6 +1206,8 @@
         const ehALCON = ['ALCON 1', 'ALCON 2'].indexOf(String(setorAtualParam || '').trim().toUpperCase()) !== -1;
         cardEvasoesHoje.classList.toggle('d-none', !ehALCON);
         document.getElementById('kpi-evasoes').innerText = resumo.evasoesHoje || 0;
+        document.getElementById('kpi-evasoes-diurno').innerText = resumo.evasoesDiurnoHoje || 0;
+        document.getElementById('kpi-evasoes-noturno').innerText = resumo.evasoesNoturnoHoje || 0;
       }
       document.getElementById('kpi-transf-total').innerText = resumo.transferenciasHoje;
       document.getElementById('kpi-transf-internas').innerText = resumo.transferenciasInternasHoje;
@@ -1853,7 +1856,7 @@
           <li class="list-group-item bg-transparent d-flex justify-content-between"><span class="fw-semibold text-muted">IG:</span><span>${NatusEscape.html(leito.ig || '-')}</span></li>
           <li class="list-group-item bg-transparent d-flex justify-content-between"><span class="fw-semibold text-muted">Sexo:</span><span>${NatusEscape.html(leito.sexo === 'F' ? 'Feminino' : 'Masculino')}</span></li>
           <li class="list-group-item bg-transparent d-flex justify-content-between"><span class="fw-semibold text-muted">Internação:</span><span>${NatusEscape.html(leito.dataInternacao || '-')}</span></li>
-          <li class="list-group-item bg-transparent d-flex justify-content-between"><span class="fw-semibold text-muted">Procedência:</span><span>${NatusEscape.html(leito.procedencia || '-')}</span></li>
+          <li class="list-group-item bg-transparent d-flex justify-content-between"><span class="fw-semibold text-muted">Procedência:</span><span>${NatusEscape.html(rotuloSetor(leito.procedencia || '-'))}</span></li>
           <li class="list-group-item bg-transparent d-flex justify-content-between"><span class="fw-semibold text-muted">Parto:</span><span>${NatusEscape.html(leito.tipoParto || '-')}</span></li>
           ${String(setorAtualParam).toUpperCase() !== 'UTI MATERNA' ? `<li class="list-group-item bg-transparent d-flex justify-content-between"><span class="fw-semibold text-muted">Peso ao Nascer:</span><span>${NatusEscape.html(leito.pesoNascer || '-')}</span></li>` : ''}
           <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center"><span class="fw-semibold text-muted">Dias Internado:</span><span class="badge bg-danger fs-6">${NatusEscape.html(leito.diasInternado)} ${NatusEscape.html(leito.diasInternado === 1 ? 'dia' : 'dias')}</span></li>

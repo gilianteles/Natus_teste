@@ -300,6 +300,7 @@
                 <option value="Admissoes">Admissões por Procedência</option>
                 <option value="Altas">Altas (lista de pacientes)</option>
                 <option value="Internados">Internados no Período (lista)</option>
+                <option value="InternadosDia">Internados no dia - Admissões - Saídas (Altas, Óbitos, Transferências)</option>
                 <option value="Obitos">Óbitos (lista de pacientes)</option>
                 <option value="Transferencias">Transferências (lista)</option>
               </select>
@@ -353,7 +354,23 @@
       preencherFiltros();
       carregarSetores();
       atualizarDash();
+      document.getElementById('relIndicador')?.addEventListener('change', ajustarPeriodoRelatorio);
+      document.getElementById('relDataInicial')?.addEventListener('change', () => {
+        if (document.getElementById('relIndicador').value === 'InternadosDia') {
+          document.getElementById('relDataFinal').value = document.getElementById('relDataInicial').value;
+        }
+      });
     });
+
+    function ajustarPeriodoRelatorio() {
+      const sel = document.getElementById('relIndicador');
+      const ini = document.getElementById('relDataInicial');
+      const fim = document.getElementById('relDataFinal');
+      if (!sel || !ini || !fim) return;
+      const diario = sel.value === 'InternadosDia';
+      if (diario && ini.value) fim.value = ini.value;
+      fim.disabled = diario;
+    }
 
     // Rótulos de exibição para as chaves de data.kpis.peso, que variam conforme o setor:
     // categorias padrão (<1500 / 1500-2499 / ≥2500) ou categorias exclusivas da UCINCA (V15).
@@ -549,7 +566,7 @@
         blocoPorSetor.classList.remove('d-none');
         document.getElementById('tbodyPorSetor').innerHTML = data.porSetor.map(s => `
           <tr>
-            <td class="fw-semibold">${NatusEscape.html(rotuloSetor(s.setor))}${s.ehUEN ? ' <span class="badge badge-uen">Leito Extra CCO Neonatal</span>' : ''}</td>
+            <td class="fw-semibold">${NatusEscape.html(rotuloSetor(s.setor))}</td>
             <td>${NatusEscape.html(s.totalLeitos)}</td>
             <td>${NatusEscape.html(s.ehUEN ? '—' : s.taxaOcupacaoMensal + '%')}</td>
             <td>${NatusEscape.html(s.admissoes)}</td>
@@ -606,7 +623,7 @@
       chartProc = new Chart(document.getElementById('chartProcedencia'), {
         type: 'doughnut',
         data: {
-          labels: Object.keys(data.estatisticas.procedencia),
+          labels: Object.keys(data.estatisticas.procedencia).map(rotuloSetor),
           datasets: [{
             data: Object.values(data.estatisticas.procedencia),
             backgroundColor: ['#0FA394', '#34D399', '#F5B73B', '#F87171', '#94A3B8', '#A78BFA', '#38BDF8']
@@ -634,7 +651,7 @@
       chartGiro = new Chart(document.getElementById('chartGiros'), {
         type: 'bar',
         data: {
-          labels: Object.keys(data.estatisticas.girosPorLeito),
+          labels: Object.keys(data.estatisticas.girosPorLeito).map(rotuloSetor),
           datasets: [{
             label: 'Saídas no Mês',
             data: Object.values(data.estatisticas.girosPorLeito),
@@ -657,6 +674,7 @@
 
     function abrirRelatorio() {
       document.getElementById('relSetor').value = setorAtual;
+      ajustarPeriodoRelatorio();
       document.getElementById('resultadoRelatorio').innerHTML = '<div class="text-center text-muted py-5">Selecione o período e clique em Gerar relatório.</div>';
       document.getElementById('btnImprimirRelatorio').disabled = true;
       ultimoRelatorio = null;
@@ -671,6 +689,10 @@
         indicador: document.getElementById('relIndicador').value
       };
       if (!payload.dataInicial || !payload.dataFinal) { alert('Informe a data inicial e a data final.'); return; }
+      if (payload.indicador === 'InternadosDia') {
+        payload.dataFinal = payload.dataInicial;
+        document.getElementById('relDataFinal').value = payload.dataInicial;
+      }
 
       document.getElementById('resultadoRelatorio').innerHTML = '<div class="text-center text-muted py-5"><div class="spinner-border text-primary"></div><div class="mt-2">Gerando relatório...</div></div>';
       document.getElementById('btnImprimirRelatorio').disabled = true;
@@ -688,7 +710,7 @@
         <div class="mb-3">
           <div class="text-uppercase small text-muted">Período</div>
           <div class="fw-bold fs-5">${NatusEscape.html(data.dataInicial)} a ${NatusEscape.html(data.dataFinal)}</div>
-          <div class="text-uppercase small text-muted mt-1">${NatusEscape.html(data.setor)}</div>
+          <div class="text-uppercase small text-muted mt-1">${NatusEscape.html(rotuloSetor(data.setor))}</div>
         </div>`;
 
       let corpo = '';
@@ -710,7 +732,7 @@
             <table class="table table-sm tabela-setores align-middle">
               <thead><tr><th>Setor</th><th>Adm.</th><th>Altas</th><th>Óbitos</th><th>Transf.</th><th>Paciente-dia</th><th>Média/dia</th><th>Pico</th><th>Ocupação física</th></tr></thead>
               <tbody>
-                ${data.linhas.map(l => `<tr><td class="fw-semibold">${NatusEscape.html(l.setor)}</td><td>${NatusEscape.html(l.admissoes)}</td><td>${NatusEscape.html(l.altas)}</td><td>${NatusEscape.html(l.obitos)}</td><td>${NatusEscape.html(l.transferencias)}</td><td>${NatusEscape.html(l.pacienteDia)}</td><td>${NatusEscape.html(l.mediaDia)}</td><td>${NatusEscape.html(l.pico)}</td><td>${NatusEscape.html(l.ocupacaoFisica)}</td></tr>`).join('')}
+                ${data.linhas.map(l => `<tr><td class="fw-semibold">${NatusEscape.html(rotuloSetor(l.setor))}</td><td>${NatusEscape.html(l.admissoes)}</td><td>${NatusEscape.html(l.altas)}</td><td>${NatusEscape.html(l.obitos)}</td><td>${NatusEscape.html(l.transferencias)}</td><td>${NatusEscape.html(l.pacienteDia)}</td><td>${NatusEscape.html(l.mediaDia)}</td><td>${NatusEscape.html(l.pico)}</td><td>${NatusEscape.html(l.ocupacaoFisica)}</td></tr>`).join('')}
               </tbody>
             </table>
           </div>`;
@@ -720,9 +742,43 @@
           <div class="table-responsive">
             <table class="table table-sm tabela-setores align-middle">
               <thead><tr><th>Procedência</th><th>Quantidade</th></tr></thead>
-              <tbody>${data.linhas.map(l => `<tr><td>${NatusEscape.html(l.procedencia)}</td><td>${NatusEscape.html(l.quantidade)}</td></tr>`).join('') || '<tr><td colspan="2" class="text-muted text-center">Nenhuma admissão no período.</td></tr>'}</tbody>
+              <tbody>${data.linhas.map(l => `<tr><td>${NatusEscape.html(rotuloSetor(l.procedencia))}</td><td>${NatusEscape.html(l.quantidade)}</td></tr>`).join('') || '<tr><td colspan="2" class="text-muted text-center">Nenhuma admissão no período.</td></tr>'}</tbody>
             </table>
           </div>`;
+      } else if (data.tipo === 'internados_dia') {
+        const val = v => NatusEscape.html(v == null || v === '' ? '-' : v);
+        const leito = v => {
+          const s = String(v == null ? '' : v).trim();
+          return s ? (/^leito\b/i.test(s) ? s : 'Leito ' + s) : '-';
+        };
+        const tabela = (titulo, grupo, tipo) => {
+          const linhas = (grupo && grupo.linhas) || [];
+          const ehSaida = tipo === 'saidas';
+          const colunas = ehSaida ? 10 : 9;
+          const cabTab = ehSaida
+            ? '<tr><th>LEITO</th><th>NOME DO PACIENTE</th><th>DATA DE NASCIMENTO</th><th>TIPO DE PARTO</th><th>PRONTUÁRIO</th><th>SETOR</th><th>SAÍDA</th><th>DIAS NO SETOR</th><th>TIPO DE SAÍDA</th><th>DESTINO</th></tr>'
+            : '<tr><th>LEITO</th><th>NOME DO PACIENTE</th><th>DATA DE NASCIMENTO</th><th>TIPO DE PARTO</th><th>PRONTUÁRIO</th><th>SETOR</th><th>ADMISSÃO</th><th>DIAS NO SETOR</th><th>PROCEDÊNCIA</th></tr>';
+          const linhasHtml = linhas.map(l => ehSaida
+            ? `<tr><td class="text-nowrap">${NatusEscape.html(leito(l.leito))}</td><td>${val(l.nome)}</td><td class="text-nowrap">${val(l.dataNascimento)}</td><td>${val(l.tipoParto)}</td><td>${val(l.prontuario)}</td><td>${val(rotuloSetor(l.setor))}</td><td class="text-nowrap">${val(l.saida)}</td><td class="text-nowrap">${val(l.diasNoSetor)}</td><td>${val(l.tipoSaida)}</td><td>${val(rotuloSetor(l.destino))}</td></tr>`
+            : `<tr><td class="text-nowrap">${NatusEscape.html(leito(l.leito))}</td><td>${val(l.nome)}</td><td class="text-nowrap">${val(l.dataNascimento)}</td><td>${val(l.tipoParto)}</td><td>${val(l.prontuario)}</td><td>${val(rotuloSetor(l.setor))}</td><td class="text-nowrap">${val(l.admissao)}</td><td class="text-nowrap">${val(l.diasNoSetor)}</td><td>${val(rotuloSetor(l.procedencia))}</td></tr>`
+          ).join('') || `<tr><td colspan="${colunas}" class="text-muted text-center py-3">${tipo === 'internados' ? 'Nenhum paciente internado no dia.' : (tipo === 'admissoes' ? 'Nenhuma admissão no dia.' : 'Nenhuma saída no dia.')}</td></tr>`;
+          return `
+            <div class="mb-4">
+              <h6 class="fw-bold mb-2">${NatusEscape.html(titulo)} <span class="badge text-bg-light border text-muted fw-semibold">${linhas.length}</span></h6>
+              <div class="table-responsive">
+                <table class="table table-sm tabela-setores align-middle mb-0">
+                  <thead>${cabTab}</thead>
+                  <tbody>${linhasHtml}</tbody>
+                </table>
+              </div>
+            </div>`;
+        };
+        corpo = `
+          <p class="small text-muted">${NatusEscape.html(data.observacao || '')}</p>
+          ${tabela('Internados no dia', data.internados, 'internados')}
+          ${tabela('Admissões no dia', data.admissoes, 'admissoes')}
+          ${tabela('Saídas no dia', data.saidas, 'saidas')}
+          <p class="small text-muted fst-italic mb-0">${NatusEscape.html(data.rodape || '')}</p>`;
       } else if (data.tipo === 'lista') {
         const titulo = data.titulo === 'Internados' ? 'Entrada' : 'Data';
         const colExtra = data.titulo === 'Internados' ? 'Status / Procedência' : 'Destino';
@@ -731,12 +787,12 @@
           <div class="table-responsive">
             <table class="table table-sm tabela-setores align-middle">
               <thead><tr><th>Nome</th><th>Setor</th><th>${NatusEscape.html(titulo)}</th><th>${NatusEscape.html(colExtra)}</th></tr></thead>
-              <tbody>${data.linhas.map(l => `<tr><td>${NatusEscape.html(l.nome)}</td><td>${NatusEscape.html(l.setor)}</td><td>${NatusEscape.html(l.entrada || l.data)}</td><td>${NatusEscape.html(l.status ? (l.status + (l.procedencia ? ' · ' + l.procedencia : '')) : (l.destino || '-'))}</td></tr>`).join('') || `<tr><td colspan="4" class="text-muted text-center">Nenhum registro no período.</td></tr>`}</tbody>
+              <tbody>${data.linhas.map(l => `<tr><td>${NatusEscape.html(l.nome)}</td><td>${NatusEscape.html(rotuloSetor(l.setor))}</td><td>${NatusEscape.html(l.entrada || l.data)}</td><td>${NatusEscape.html(l.status ? (l.status + (l.procedencia ? ' · ' + rotuloSetor(l.procedencia) : '')) : (rotuloSetor(l.destino) || '-'))}</td></tr>`).join('') || `<tr><td colspan="4" class="text-muted text-center">Nenhum registro no período.</td></tr>`}</tbody>
             </table>
           </div>`;
       }
 
-      document.getElementById('resultadoRelatorio').innerHTML = `<div id="areaImpressao">${cab}${corpo}</div>`;
+      document.getElementById('resultadoRelatorio').innerHTML = `<div id="areaImpressao" class="${data.tipo === 'internados_dia' ? 'relatorio-internados-dia' : ''}">${cab}${corpo}</div>`;
     }
 
     function kpiMini(label, valor) {
@@ -757,7 +813,9 @@
           .kpi-clean { border-radius: 10px; border: 1px solid #dee2e6; padding: .75rem; }
           .kpi-clean small { color:#94A3B8; font-weight:600; }
           table { font-size: 13px; }
-          @media print { .no-print { display:none; } }
+          .relatorio-internados-dia table { font-size: 10px; }
+          @media print { .no-print { display:none; } .relatorio-internados-dia { page: relatorioPaisagem; } table { font-size: 10px; } }
+          @page relatorioPaisagem { size: A4 landscape; margin: 10mm; }
         </style></head><body>
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h4 class="fw-bold mb-0">Relatório Gerencial — Natus</h4>

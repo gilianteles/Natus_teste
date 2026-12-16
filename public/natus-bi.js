@@ -5,6 +5,11 @@
   'use strict';
   var el = function (id) { return document.getElementById(id); };
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  var rotuloSetor = function (v) {
+    return (window.NatusEscape && NatusEscape.rotuloSetor) ? NatusEscape.rotuloSetor(v)
+      : (String(v == null ? '' : v).trim().toUpperCase() === 'UEN' ? 'Leito Extra CCO Neonatal' : String(v == null ? '' : v));
+  };
+  var rotuloLeito = function (v) { var s = String(v == null ? '' : v).trim(); return s ? (/^leito\b/i.test(s) ? s : 'Leito ' + s) : ''; };
   var dados = null, chSetores = null, chPartos = null;
   var CORES = { bad: '#E5484D', warn: '#F5A524', ok: '#30A46C', info: '#3B82F6', slate: '#8B8D98', primary: '#E11D48' };
 
@@ -25,7 +30,7 @@
     var sel = el('biSetor'); if (!sel || sel.dataset.carregado) return;
     sel.dataset.carregado = '1';
     google.script.run.withSuccessHandler(function (setores) {
-      sel.innerHTML = '<option value="TODOS">Todos os setores</option>' + (setores || []).map(function (s) { var nome = (s && s.Nome_Setor) ? s.Nome_Setor : s; return '<option value="' + esc(nome) + '">' + esc(nome) + '</option>'; }).join('');
+      sel.innerHTML = '<option value="TODOS">Todos os setores</option>' + (setores || []).map(function (s) { var nome = (s && s.Nome_Setor) ? s.Nome_Setor : s; return '<option value="' + esc(nome) + '">' + esc(rotuloSetor(nome)) + '</option>'; }).join('');
     }).withFailureHandler(function () { /* mantém apenas TODOS */ }).obterSetores();
   }
 
@@ -78,14 +83,14 @@
     // Tabela de setores
     el('biTabelaSetores').innerHTML = (d.ocupacao.porSetor || []).map(function (s) {
       var cor = s.taxa >= 100 ? 'text-bg-danger' : (s.taxa >= 90 ? 'text-bg-warning' : 'text-bg-success');
-      return '<tr><td class="fw-semibold">' + esc(s.setor) + '</td><td class="text-end">' + s.total + '</td><td class="text-end">' + s.ocupados + '</td>' +
+      return '<tr><td class="fw-semibold">' + esc(rotuloSetor(s.setor)) + '</td><td class="text-end">' + s.total + '</td><td class="text-end">' + s.ocupados + '</td>' +
         '<td class="text-end">' + (s.higienizacao || 0) + '</td><td class="text-end"><span class="badge ' + cor + '">' + pct(s.taxa) + '</span></td></tr>';
     }).join('') || '<tr><td colspan="5" class="text-muted">Sem setores cadastrados.</td></tr>';
 
     // Higienização pendente (alerta operacional)
     el('biHigienizacao').innerHTML = (d.higienizacao && d.higienizacao.leitos && d.higienizacao.leitos.length)
       ? '<div class="bi-higienizacao-box"><div class="bi-card-titulo"><i class="bi bi-stars me-1"></i>Higienização pendente (' + d.higienizacao.pendentes + ')</div>' +
-        '<div class="d-flex flex-wrap gap-2 mt-2">' + d.higienizacao.leitos.map(function (l) { return '<span class="badge text-bg-warning"><i class="bi bi-brush me-1"></i>' + esc(l.setor) + ' · ' + esc(l.numeroLeito) + '</span>'; }).join('') + '</div></div>'
+        '<div class="d-flex flex-wrap gap-2 mt-2">' + d.higienizacao.leitos.map(function (l) { return '<span class="badge text-bg-warning"><i class="bi bi-brush me-1"></i>' + esc(rotuloSetor(l.setor)) + ' · ' + esc(rotuloLeito(l.numeroLeito)) + '</span>'; }).join('') + '</div></div>'
       : '';
 
     desenharSetores(d.ocupacao.porSetor || []);
@@ -102,7 +107,7 @@
     if (chSetores) chSetores.destroy();
     chSetores = new Chart(cv, {
       type: 'bar',
-      data: { labels: lista.map(function (s) { return s.setor; }),
+      data: { labels: lista.map(function (s) { return rotuloSetor(s.setor); }),
         datasets: [{ label: 'Taxa de ocupação (%)', data: lista.map(function (s) { return s.taxa; }),
           backgroundColor: lista.map(function (s) { return s.taxa >= 90 ? CORES.bad : (s.taxa >= 70 ? CORES.warn : CORES.ok); }), borderRadius: 6 }] },
       options: { maintainAspectRatio: false, plugins: { legend: { display: false } },
@@ -126,7 +131,7 @@
     var d = dados, q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
     var linhas = [];
     linhas.push(['Relatório gerencial Natus - Indicadores de qualidade'].map(q).join(';'));
-    linhas.push(['Período', d.periodo.dataInicial + ' a ' + d.periodo.dataFinal, 'Setor', d.setor, 'Gerado em', d.geradoEm].map(q).join(';'));
+    linhas.push(['Período', d.periodo.dataInicial + ' a ' + d.periodo.dataFinal, 'Setor', rotuloSetor(d.setor), 'Gerado em', d.geradoEm].map(q).join(';'));
     linhas.push([]);
     linhas.push(['Indicador', 'Valor'].map(q).join(';'));
     linhas.push(['Taxa de ocupação atual', pct(d.ocupacao.atual.taxa)].map(q).join(';'));
@@ -143,7 +148,7 @@
     linhas.push(['Leitos em higienização pendente', d.higienizacao.pendentes].map(q).join(';'));
     linhas.push([]);
     linhas.push(['Setor', 'Leitos', 'Ocupados', 'Higienização', 'Taxa (%)'].map(q).join(';'));
-    (d.ocupacao.porSetor || []).forEach(function (s) { linhas.push([s.setor, s.total, s.ocupados, s.higienizacao || 0, s.taxa].map(q).join(';')); });
+    (d.ocupacao.porSetor || []).forEach(function (s) { linhas.push([rotuloSetor(s.setor), s.total, s.ocupados, s.higienizacao || 0, s.taxa].map(q).join(';')); });
     linhas.push([]);
     linhas.push(['Alertas', 'Nível', 'Detalhe'].map(q).join(';'));
     (d.alertas || []).forEach(function (a) { linhas.push([a.titulo, a.nivel, a.detalhe].map(q).join(';')); });

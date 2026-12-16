@@ -174,6 +174,12 @@
     const perfilUsuario = "<?!= perfilUsuario ?>";
     const setorUsuario = "<?!= setorUsuario ?>";
 
+    function rotuloSetor(valor) {
+      if (window.NatusEscape && NatusEscape.rotuloSetor) return NatusEscape.rotuloSetor(valor);
+      return String(valor == null ? '' : valor).trim().toUpperCase() === 'UEN'
+        ? 'Leito Extra CCO Neonatal' : String(valor == null ? '' : valor);
+    }
+
     function voltarParaOperacional() {
       const p = perfilUsuario.trim().toUpperCase();
       if (p === 'NIR' || p === 'GESTÃO') {
@@ -295,7 +301,7 @@
             <div class="timeline-dot"></div>
             <div class="card shadow-sm border-0 p-3">
               <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <h6 class="fw-bold mb-0"><i class="bi ${NatusEscape.html(situacao.icone)} me-1"></i> ${NatusEscape.html(i.setor)} · ${NatusEscape.html(i.leito)}</h6>
+                <h6 class="fw-bold mb-0"><i class="bi ${NatusEscape.html(situacao.icone)} me-1"></i> ${NatusEscape.html(rotuloSetor(i.setor))} · ${NatusEscape.html(i.leito)}</h6>
                 <div class="d-flex align-items-center gap-2">
                   ${i.statusInternacao === 'Alta' && i.podeCancelarAlta ? `<button type="button" class="btn btn-sm btn-outline-danger fw-semibold js-cancelar-alta" data-id="${NatusEscape.html(i.idInternacao)}" onclick="abrirCancelarAlta(this.getAttribute('data-id'))"><i class="bi bi-x-circle me-1"></i>Cancelar Alta</button>` : ''}
                   <span class="badge ${NatusEscape.html(i.statusInternacao === 'Ativo' ? 'bg-info text-dark' : 'bg-secondary')}">${NatusEscape.html(i.statusInternacao)}</span>
@@ -303,12 +309,12 @@
               </div>
               <ul class="list-group list-group-flush small">
                 <li class="list-group-item bg-transparent px-0 py-1 d-flex justify-content-between"><span class="text-muted">Entrada:</span><strong>${NatusEscape.html(i.dataHoraEntrada || '-')}</strong></li>
-                <li class="list-group-item bg-transparent px-0 py-1 d-flex justify-content-between"><span class="text-muted">Procedência:</span><strong>${NatusEscape.html(i.procedencia || '-')}</strong></li>
+                <li class="list-group-item bg-transparent px-0 py-1 d-flex justify-content-between"><span class="text-muted">Procedência:</span><strong>${NatusEscape.html(rotuloSetor(i.procedencia) || '-')}</strong></li>
                 <li class="list-group-item bg-transparent px-0 py-1 d-flex justify-content-between"><span class="text-muted">Tipo de Parto:</span><strong>${NatusEscape.html(i.tipoParto || '-')}</strong></li>
                 <li class="list-group-item bg-transparent px-0 py-1 d-flex justify-content-between"><span class="text-muted">Peso ao Nascer:</span><strong>${NatusEscape.html(i.pesoNascer || '-')}</strong></li>
                 ${i.tipoSaida ? `
                 <li class="list-group-item bg-transparent px-0 py-1 d-flex justify-content-between"><span class="text-muted">Tipo de Saída:</span><strong>${NatusEscape.html(i.tipoSaida)}</strong></li>
-                <li class="list-group-item bg-transparent px-0 py-1 d-flex justify-content-between"><span class="text-muted">Destino:</span><strong>${NatusEscape.html(i.destinoSaida || '-')}</strong></li>
+                <li class="list-group-item bg-transparent px-0 py-1 d-flex justify-content-between"><span class="text-muted">Destino:</span><strong>${NatusEscape.html(rotuloSetor(i.destinoSaida) || '-')}</strong></li>
                 <li class="list-group-item bg-transparent px-0 py-1 d-flex justify-content-between"><span class="text-muted">Data/Hora da Saída:</span><strong>${NatusEscape.html(i.dataHoraSaida || '-')}</strong></li>
                 ${pesoSaidaHtml}
                 ` : ''}
@@ -360,7 +366,7 @@
       document.getElementById('cancelarAltaInfo').innerHTML = `
         <div class="border rounded-3 p-3 bg-light">
           <div class="fw-bold">${NatusEscape.html(op.paciente || 'Paciente')}</div>
-          <div class="small text-muted mb-2">Setor ${NatusEscape.html(op.setor)} · Entrada em ${NatusEscape.html(op.dataHoraEntrada || '-')}</div>
+          <div class="small text-muted mb-2">Setor ${NatusEscape.html(rotuloSetor(op.setor))} · Entrada em ${NatusEscape.html(op.dataHoraEntrada || '-')}</div>
           <div class="small">Leito anterior: <strong>${NatusEscape.html(leitoAnteriorTexto)}</strong></div>
         </div>`;
       const aviso = document.getElementById('cancelarAltaAviso');
@@ -383,7 +389,7 @@
         aviso.className = 'alert alert-success';
         aviso.textContent = info.disponivel
           ? 'O paciente retornará ao leito anterior (' + leitoAnteriorTexto + ') e os dias internados continuam sendo contados a partir da entrada original.'
-          : 'Será criado um novo leito virtual da UEN para o retorno do paciente. Os dias internados continuam sendo contados a partir da entrada original.';
+          : 'Será criado um novo leito virtual do Leito Extra CCO Neonatal para o retorno do paciente. Os dias internados continuam sendo contados a partir da entrada original.';
         return;
       }
       if (op.leitosDisponiveis && op.leitosDisponiveis.length) {
@@ -436,7 +442,7 @@
           selecionarPaciente(pacienteHistoricoAtual);
           if (statusAcao) {
             statusAcao.className = 'alert alert-success';
-            statusAcao.textContent = 'Alta cancelada. Paciente retornou ao ' + (numeroLeito ? rotuloLeito(numeroLeito) + ' · ' : 'leito · ') + setor + '.';
+            statusAcao.textContent = 'Alta cancelada. Paciente retornou ao ' + (numeroLeito ? rotuloLeito(numeroLeito) + ' · ' : 'leito · ') + rotuloSetor(setor) + '.';
           }
         })
         .withFailureHandler(err => {

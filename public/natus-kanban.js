@@ -14,6 +14,7 @@
 
   var el = function (id) { return document.getElementById(id); };
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  var rotuloSetor = function (v) { return (window.NatusEscape && NatusEscape.rotuloSetor) ? NatusEscape.rotuloSetor(v) : (String(v == null ? '' : v).trim().toUpperCase() === 'UEN' ? 'Leito Extra CCO Neonatal' : String(v == null ? '' : v)); };
 
   function toast(msg, tipo) {
     var host = el('kbToasts'); if (!host) { alert(msg); return; }
@@ -31,7 +32,7 @@
 
   function renderCard(c) {
     var tags = [];
-    if (c.setor) tags.push('<span class="kb-tag"><i class="bi bi-hospital me-1"></i>' + esc(c.setor) + (c.numeroLeito ? ' · ' + esc(c.numeroLeito) : '') + '</span>');
+    if (c.setor) tags.push('<span class="kb-tag"><i class="bi bi-hospital me-1"></i>' + esc(rotuloSetor(c.setor)) + (c.numeroLeito ? ' · ' + esc(c.numeroLeito) : '') + '</span>');
     else tags.push('<span class="kb-tag"><i class="bi bi-clipboard2-pulse me-1"></i>Sem leito (ACR)</span>');
     if (c.riscoAcr) tags.push('<span class="kb-tag risco-pill ' + ('risco-' + c.riscoAcr.toLowerCase()) + '" style="padding:1px 8px"><span class="dot"></span>ACR ' + esc(c.riscoAcr) + '</span>');
     if (c.diasInternado) tags.push('<span class="kb-tag">' + c.diasInternado + ' dia(s)</span>');
@@ -146,7 +147,7 @@
     el('kbDetalheBody').innerHTML =
       '<div class="mb-3"><div class="fw-bold fs-5">' + esc(c.nome) + '</div>' +
       '<div class="small text-muted">Nasc.: ' + esc(c.dataNascimento || '—') + ' · CPF: ' + esc(c.cpf || '—') + ' · SUS: ' + esc(c.cartaoSus || '—') + '</div>' +
-      '<div class="small text-muted">' + (c.setor ? 'Leito: ' + esc(c.setor) + (c.numeroLeito ? ' · ' + esc(c.numeroLeito) : '') : 'Sem leito atribuído') + ' · Entrada: ' + esc(c.dataHoraEntrada || '—') + '</div>' +
+      '<div class="small text-muted">' + (c.setor ? 'Leito: ' + esc(rotuloSetor(c.setor)) + (c.numeroLeito ? ' · ' + esc(c.numeroLeito) : '') : 'Sem leito atribuído') + ' · Entrada: ' + esc(c.dataHoraEntrada || '—') + '</div>' +
       (c.idInternacao ? '<button class="btn btn-sm btn-outline-primary mt-2 fw-semibold" onclick="kbAbrirProntuario(\'' + NatusEscape.js(c.idInternacao) + '\')"><i class="bi bi-journal-medical me-1"></i>Abrir prontuário (PEP)</button>' : '') + '</div>' +
       '<div class="row g-2">' +
       '<div class="col-md-6"><label class="form-label">Coluna</label><select class="form-select" id="kbCardColuna">' + opcoesColuna + '</select></div>' +
@@ -173,7 +174,7 @@
     if (el('kbIntProc') && !el('kbIntProc').value) el('kbIntProc').value = 'ACR';
     if (sel.dataset.carregado) return; sel.dataset.carregado = '1';
     google.script.run.withSuccessHandler(function (setores) {
-      sel.innerHTML = '<option value="">Selecione...</option>' + (setores || []).map(function (s) { var nome = (s && s.Nome_Setor) ? s.Nome_Setor : s; return '<option value="' + esc(nome) + '">' + esc(nome) + '</option>'; }).join('');
+      sel.innerHTML = '<option value="">Selecione...</option>' + (setores || []).map(function (s) { var nome = (s && s.Nome_Setor) ? s.Nome_Setor : s; return '<option value="' + esc(nome) + '">' + esc(rotuloSetor(nome)) + '</option>'; }).join('');
     }).withFailureHandler(function (err) { toast(err && err.message ? err.message : 'Falha ao carregar setores.', 'erro'); }).obterSetores();
   }
   function kbCarregarLeitos() {

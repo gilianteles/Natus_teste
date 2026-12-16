@@ -6,6 +6,7 @@
   var el = function (id) { return document.getElementById(id); };
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
   var rotuloLeito = function (v) { var s = String(v == null ? '' : v).trim(); return s ? (/^leito\b/i.test(s) ? s : 'Leito ' + s) : ''; };
+  var rotuloSetor = function (v) { return (window.NatusEscape && NatusEscape.rotuloSetor) ? NatusEscape.rotuloSetor(v) : (String(v == null ? '' : v).trim().toUpperCase() === 'UEN' ? 'Leito Extra CCO Neonatal' : String(v == null ? '' : v)); };
   var dados = null;
 
   function idAtual() {
@@ -45,7 +46,7 @@
     cadastro.className = 'pep-card';
     const campos = [['Nome',p.nome],['Data de nascimento',p.dataNascimento],['Nome da mãe',p.nomeMae],
       ['Telefone',p.telefone],['Prontuário',p.numeroProntuario],['CPF',p.cpf],['Cartão SUS',p.cartaoSus],
-      ['Tipo de paciente',p.tipoPaciente],['Procedência',p.procedencia],['Gravidade registrada',p.gravidade],
+      ['Tipo de paciente',p.tipoPaciente],['Procedência',rotuloSetor(p.procedencia)],['Gravidade registrada',p.gravidade],
       ['Procedimento / observação',p.observacaoProcedimento]];
     cadastro.innerHTML = '<h2 class="h5">Cadastro da internação</h2><div class="pep-grid">'+campos.map(([k,v])=>'<div><span>'+k+'</span><b>'+esc(v||'—')+'</b></div>').join('')+'</div><hr><h2 class="h5">Acolhimento e classificação de risco</h2>'+
       (i.triagens.length ? i.triagens.map(t=>'<article class="border rounded p-3 mb-2"><strong>'+esc(t.risco)+' · '+esc(t.data)+'</strong><p>'+esc(t.queixa)+'</p>'+esc(t.status)+' · '+esc(t.observacao)+'</article>').join(''):i.triagemDisponivel===false?'Acolhimentos indisponíveis. Solicite a atualização do banco.':'Nenhum acolhimento vinculado a esta internação.');
@@ -109,7 +110,7 @@
     cartao('Última escuta inicial','bi-clipboard2-pulse',t?[t.data,t.risco,t.queixa].filter(Boolean):[],i.triagemDisponivel===false?'Triagem indisponível.':'Nenhum acolhimento vinculado.');
     const ex=cartao('Exames','bi-flask',i.exames.slice(0,2).map(e=>e.data+' · '+e.nome),i.examesDisponiveis===false?'Exames indisponíveis.':'Nenhum resultado registrado.');
     acao(ex,'Ver todos',()=>selecionar('exames'));
-    cartao('Internação na maternidade','bi-hospital',[p.tipoPaciente,p.setor,p.numeroLeito&&rotuloLeito(p.numeroLeito),p.dataHoraEntrada].filter(Boolean),'Dados não informados.');
+    cartao('Internação na maternidade','bi-hospital',[p.tipoPaciente,rotuloSetor(p.setor),p.numeroLeito&&rotuloLeito(p.numeroLeito),p.dataHoraEntrada].filter(Boolean),'Dados não informados.');
     const ult=cartao('Últimas evoluções','bi-journal-medical',(i.evolucoes||[]).slice(0,3).map(e=>e.dataHora+' · '+e.profissional+(e.cancelada?' · Cancelada':'')),'Nenhuma evolução nesta internação.');
     acao(ult,'Abrir prontuário',()=>selecionar('clinica'));
     selecionar(abaAtual);
@@ -138,7 +139,7 @@
       ? i.binomio.map(function (b) {
           return '<div class="pep-vinculo" onclick="pepAbrir(\'' + NatusEscape.js(b.idInternacao) + '\')">' +
             '<div><b>' + esc(b.nome) + '</b> <span class="badge text-bg-light border">' + (esc(b.tipoPaciente) || 'Paciente') + '</span></div>' +
-            '<div class="small text-muted">' + esc(b.setor) + (b.numeroLeito ? ' · ' + esc(b.numeroLeito) : '') + ' · ' + esc(b.status) + ' · ' + b.diasInternado + ' dia(s)</div>' +
+            '<div class="small text-muted">' + esc(rotuloSetor(b.setor)) + (b.numeroLeito ? ' · ' + esc(b.numeroLeito) : '') + ' · ' + esc(b.status) + ' · ' + b.diasInternado + ' dia(s)</div>' +
             '<i class="bi bi-box-arrow-up-right"></i></div>';
         }).join('')
       : '<div class="text-muted small">Nenhum vínculo de binômio registrado para esta internação.</div>';
@@ -181,7 +182,7 @@
 
     var movs = (i.movimentacoes && i.movimentacoes.length)
       ? '<ul class="pep-timeline">' + i.movimentacoes.map(function (m) {
-          return '<li><b>' + esc(m.tipo) + '</b> — ' + esc(m.dataHora) + (m.destino ? ' → ' + esc(m.destino) : '') +
+          return '<li><b>' + esc(m.tipo) + '</b> — ' + esc(m.dataHora) + (m.destino ? ' → ' + esc(rotuloSetor(m.destino)) : '') +
             (m.pesoSaidaGramas != null ? ' · ' + esc(m.pesoSaidaGramas) + ' g' : '') +
             (m.observacao ? '<div class="small text-muted">' + esc(m.observacao) + '</div>' : '') + '</li>';
         }).join('') + '</ul>'
@@ -190,9 +191,9 @@
     el('pepConteudo').innerHTML =
       '<div class="pep-header">' +
         '<div class="pep-header-main">' +
-          '<div class="pep-nome">' + esc(p.nome) + ' <span class="badge text-bg-danger">' + esc(p.setor) + (p.numeroLeito ? ' · ' + esc(p.numeroLeito) : '') + '</span></div>' +
+          '<div class="pep-nome">' + esc(p.nome) + ' <span class="badge text-bg-danger">' + esc(rotuloSetor(p.setor)) + (p.numeroLeito ? ' · ' + esc(p.numeroLeito) : '') + '</span></div>' +
           '<div class="small text-muted">Prontuário: ' + (esc(p.numeroProntuario) || '—') + ' · Nasc.: ' + (esc(p.dataNascimento) || '—') + ' · Sexo: ' + (p.sexo === 'F' ? 'Feminino' : (p.sexo === 'M' ? 'Masculino' : '—')) + ' · CPF: ' + (esc(p.cpf) || '—') + ' · SUS: ' + (esc(p.cartaoSus) || '—') + '</div>' +
-          '<div class="small text-muted">Internação: ' + esc(p.dataHoraEntrada) + ' · ' + p.diasInternado + ' dia(s) · Procedência: ' + (esc(p.procedencia) || '—') + ' · Situação: ' + esc(p.status) + (p.statusRegulacao ? ' (' + esc(p.statusRegulacao) + ')' : '') + '</div>' +
+          '<div class="small text-muted">Internação: ' + esc(p.dataHoraEntrada) + ' · ' + p.diasInternado + ' dia(s) · Procedência: ' + (esc(rotuloSetor(p.procedencia)) || '—') + ' · Situação: ' + esc(p.status) + (p.statusRegulacao ? ' (' + esc(p.statusRegulacao) + ')' : '') + '</div>' +
         '</div>' +
       '</div>' +
       '<div class="pep-cols">' +
@@ -279,12 +280,12 @@
     var p = dados.internacao, linhas = [];
     var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
     linhas.push(['Seção', 'Data/Hora', 'Categoria/Tipo', 'Descrição', 'Detalhes'].map(q).join(';'));
-    linhas.push(['Identificação', p.dataHoraEntrada, p.nome, 'Internação ' + p.idInternacao, 'Setor ' + p.setor + ' leito ' + (p.numeroLeito || '-') + ' prontuário ' + (p.numeroProntuario || '-')].map(q).join(';'));
-    (dados.binomio || []).forEach(function (b) { linhas.push(['Binômio', b.dataHoraEntrada, b.tipoPaciente, b.nome, b.setor + ' ' + (b.numeroLeito || '')].map(q).join(';')); });
+    linhas.push(['Identificação', p.dataHoraEntrada, p.nome, 'Internação ' + p.idInternacao, 'Setor ' + rotuloSetor(p.setor) + ' leito ' + (p.numeroLeito || '-') + ' prontuário ' + (p.numeroProntuario || '-')].map(q).join(';'));
+    (dados.binomio || []).forEach(function (b) { linhas.push(['Binômio', b.dataHoraEntrada, b.tipoPaciente, b.nome, rotuloSetor(b.setor) + ' ' + (b.numeroLeito || '')].map(q).join(';')); });
     (dados.exames || []).forEach(e => linhas.push(['Exame',e.data,e.nome,e.autor,e.resultado].map(q).join(';')));
     (dados.evolucoes || []).forEach(function (e) { linhas.push(['Evolução SOAP' + (e.cancelada ? ' (CANCELADA)' : ''), e.dataHora, e.categoria, e.profissional, 'S: ' + e.subjetivo + ' | O: ' + e.objetivo + ' | A: ' + e.avaliacao + ' | P: ' + e.plano].map(q).join(';')); });
     (dados.prescricoes || []).forEach(function (r) { linhas.push(['Prescrição', r.dataHora, r.tipo + ' (' + r.status + ')', r.descricao, [r.dose, r.via, r.frequencia, r.profissional, r.observacao].filter(Boolean).join(' | ')].map(q).join(';')); });
-    (dados.movimentacoes || []).forEach(function (m) { linhas.push(['Movimentação', m.dataHora, m.tipo, m.destino, m.observacao].map(q).join(';')); });
+    (dados.movimentacoes || []).forEach(function (m) { linhas.push(['Movimentação', m.dataHora, m.tipo, rotuloSetor(m.destino), m.observacao].map(q).join(';')); });
     var csv = '\uFEFF' + linhas.join('\r\n');
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     var a = document.createElement('a');
