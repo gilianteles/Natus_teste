@@ -655,3 +655,20 @@ body.nt-login .nt-theme-float { position: fixed; top: 18px; right: 18px; display
 .nasc-sexo-f{color:#c0266d;background:#fdeaf3;border-color:#f7c9dd}
 :root[data-theme='dark'] .nasc-sexo-m{color:#9dc0ff;background:rgba(59,130,246,.16);border-color:rgba(96,165,250,.32)}
 :root[data-theme='dark'] .nasc-sexo-f{color:#f9a8d4;background:rgba(236,72,153,.16);border-color:rgba(244,114,182,.32)}
+
+/* Detalhes do leito: barra de ações fixa no topo do modal */
+.bed-details-actions{position:sticky;top:-22px;z-index:6;margin:-22px -24px 16px;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:.5rem}
+.bed-details-actions .btn{white-space:nowrap}
+@media (max-width:575.98px){
+  .bed-details-actions{top:-18px;margin:-18px -18px 14px;padding:12px 18px}
+}
+
+/* Registro de nascimento em duas etapas */
+.nasc-steps{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.nasc-step{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:var(--card-2);color:var(--muted);font-weight:700;font-size:.86rem;line-height:1}
+.nasc-step span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--border);color:var(--muted);font-size:.78rem;font-weight:800}
+.nasc-step.active{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+.nasc-step.active span{background:var(--primary);color:#fff}
+#nascForm [data-nasc-step][hidden]{display:none!important}
+#nascForm h4{font-size:1rem;font-weight:800;margin:8px 0 12px}
+#nascForm .is-invalid{border-color:var(--bad)}

@@ -20,16 +20,76 @@ function input(f){
  const field=f.type==='select'?`<select class="form-select" ${attrs}><option value="">Não informado</option>${f.options.map(v=>`<option>${esc(v)}</option>`).join('')}</select>`:`<input class="form-control" type="${f.type}" ${attrs} ${f.min!=null?`min="${f.min}" max="${f.max}" step="${['AC','AD','AE','AF'].includes(f.key)?'0.1':'1'}"`:''} maxlength="500">`;
  return `<label class="col-md-4 mb-3">${esc(f.label)} ${f.required?'*':''}${field}</label>`;
 }
-async function registrar(){
+async function registrar(idInternacaoMae){
  try{
- const fs=await schema();const moms=(typeof globalInternadosAtivos!=='undefined'?globalInternadosAtivos:[]).filter(x=>x.tipoPaciente!=='RN');
- dialog=modal('Registro de nascimento',`<form id="nascForm"><p>O RN fica vinculado à mãe. A internação, quando necessária, é registrada separadamente. Em gestação múltipla, repita o registro com outra ordem de RN.</p><label>Mãe<select name="idInternacao" class="form-select" required><option value="">Selecione</option>${moms.map(m=>`<option value="${esc(m.idInternacao)}">${esc(m.nome)} — Leito ${esc(m.numeroLeito)}</option>`).join('')}</select></label><div class="row my-3"><label class="col">Tipo de parto<select name="tipoParto" class="form-select">${(setor()==='CCO'?['Cesárea']:['Normal','Cesárea']).map(x=>`<option>${x}</option>`).join('')}</select></label><label class="col">Ordem do RN<input name="ordem" class="form-control" type="number" min="1" max="10" value="1" required></label><label class="col">Nome do RN (opcional)<input name="nomeRn" class="form-control" maxlength="200"></label></div><p>Dados maternos e assistenciais são registrados uma vez por parto; os próximos RNs reutilizam esses dados.</p><h4>Dados da mãe e do parto</h4><div class="row">${fs.filter(f=>f.scope==='parto').map(input).join('')}</div><h4>Dados deste RN</h4><div class="row">${fs.filter(f=>f.scope==='rn').map(input).join('')}</div><p role="status" id="nascStatus"></p><button class="btn btn-primary" type="submit">Salvar nascimento</button></form>`);
- const form=dialog.querySelector('form');form.addEventListener('submit',async e=>{
- e.preventDefault();const submit=form.querySelector('[type=submit]');submit.disabled=true;
- const raw=Object.fromEntries(new FormData(form)),d={idInternacao:raw.idInternacao,tipoParto:raw.tipoParto,ordem:Number(raw.ordem),nomeRn:raw.nomeRn,parto:{},rn:{}};
- fs.forEach(f=>d[f.scope][f.key]=raw[f.scope+'_'+f.key]);
- try{await rpc('registrarNascimento',d);el('nascStatus').textContent='Nascimento salvo. Consulte a ficha da mãe; o RN ainda não está internado.';submit.textContent='Salvo';if(typeof carregarDashboard==='function')carregarDashboard();}
- catch(err){el('nascStatus').textContent=err.message;submit.disabled=false;}
+ const fs=await schema();
+ const offEl=el('offcanvasPaciente'),off=offEl?bootstrap.Modal.getInstance(offEl):null;
+ if(off&&offEl.classList.contains('show'))await new Promise(resolve=>{offEl.addEventListener('hidden.bs.modal',resolve,{once:true});off.hide();});
+ const moms=(typeof globalInternadosAtivos!=='undefined'?globalInternadosAtivos:[]).filter(x=>x.tipoPaciente!=='RN');
+ const maesSelecionada=idInternacaoMae!=null?String(idInternacaoMae):'';
+ dialog=modal('Registro de nascimento',`<form id="nascForm" novalidate>
+ <nav class="nasc-steps" aria-label="Etapas do registro de nascimento">
+   <div class="nasc-step active" data-step="1"><span>1</span>Mãe e parto</div>
+   <div class="nasc-step" data-step="2"><span>2</span>Dados do RN</div>
+ </nav>
+ <section data-nasc-step="1">
+   <p class="text-muted small">O RN fica vinculado à mãe. A internação, quando necessária, é registrada separadamente.</p>
+   <div class="row">
+     <label class="col-md-6 mb-3">Mãe *<select name="idInternacao" id="nascMae" class="form-select" required><option value="">Selecione</option>${moms.map(m=>`<option value="${esc(m.idInternacao)}" ${String(m.idInternacao)===maesSelecionada?'selected':''}>${esc(m.nome)} — Leito ${esc(m.numeroLeito)}</option>`).join('')}</select></label>
+     <label class="col-md-3 mb-3">Tipo de parto *<select name="tipoParto" class="form-select" required>${(setor()==='CCO'?['Cesárea']:['Normal','Cesárea']).map(x=>`<option>${x}</option>`).join('')}</select></label>
+   </div>
+   <h4>Dados da mãe e do parto</h4>
+   <div class="row">${fs.filter(f=>f.scope==='parto').map(input).join('')}</div>
+   <p id="nascStatus1" class="small text-danger fw-semibold" role="alert"></p>
+   <div class="d-flex justify-content-end"><button type="button" class="btn btn-primary fw-semibold" id="nascProximo">Continuar <i class="bi bi-arrow-right ms-1"></i></button></div>
+ </section>
+ <section data-nasc-step="2" hidden>
+   <p class="text-muted small">Dados maternos e assistenciais são registrados uma vez por parto; os próximos RNs reutilizam esses dados. Em gestação múltipla, repita o registro com outra ordem de RN.</p>
+   <div class="row">
+     <label class="col-md-3 mb-3">Ordem do RN *<input name="ordem" class="form-control" type="number" min="1" max="10" value="1" required></label>
+     <label class="col-md-9 mb-3">Nome do RN (opcional)<input name="nomeRn" class="form-control" maxlength="200"></label>
+   </div>
+   <h4>Dados deste RN</h4>
+   <div class="row">${fs.filter(f=>f.scope==='rn').map(input).join('')}</div>
+   <p role="status" id="nascStatus" class="small fw-semibold"></p>
+   <div class="d-flex justify-content-between gap-2">
+     <button type="button" class="btn btn-light fw-semibold" id="nascVoltar"><i class="bi bi-arrow-left me-1"></i>Voltar</button>
+     <button class="btn btn-primary fw-semibold" type="submit">Salvar nascimento</button>
+   </div>
+ </section></form>`);
+ const form=dialog.querySelector('form');
+ const step1=form.querySelector('[data-nasc-step="1"]'),step2=form.querySelector('[data-nasc-step="2"]');
+ const mostrarPasso=n=>{
+   step1.hidden=n!==1;step2.hidden=n!==2;
+   dialog.querySelectorAll('.nasc-step').forEach(s=>{const ativo=Number(s.getAttribute('data-step'))===n;s.classList.toggle('active',ativo);if(ativo)s.setAttribute('aria-current','step');else s.removeAttribute('aria-current');});
+   const alvo=n===1?form.querySelector('#nascMae'):form.querySelector('[name=ordem]');
+   if(alvo&&n===2)alvo.focus();
+ };
+ const validarSecao=secao=>{
+   let primeiro=null;
+   Array.from(secao.querySelectorAll('input,select,textarea')).forEach(c=>{const ok=c.checkValidity();c.classList.toggle('is-invalid',!ok);if(!ok&&!primeiro)primeiro=c;});
+   if(primeiro){primeiro.focus();return false;}return true;
+ };
+ form.addEventListener('input',e=>{if(e.target.classList)e.target.classList.remove('is-invalid');});
+ form.addEventListener('change',e=>{if(e.target.classList)e.target.classList.remove('is-invalid');});
+ form.querySelector('#nascProximo').addEventListener('click',()=>{
+   const st1=form.querySelector('#nascStatus1');
+   if(!validarSecao(step1)){st1.textContent='Preencha os campos obrigatórios da mãe e do parto.';return;}
+   st1.textContent='';mostrarPasso(2);
+ });
+ form.querySelector('#nascVoltar').addEventListener('click',()=>{
+   el('nascStatus').textContent='';mostrarPasso(1);
+ });
+ form.addEventListener('submit',async e=>{
+   e.preventDefault();
+   const st=el('nascStatus');
+   if(!validarSecao(step1)){st.textContent='';mostrarPasso(1);const st1=form.querySelector('#nascStatus1');st1.textContent='Preencha os campos obrigatórios da mãe e do parto.';return;}
+   if(!validarSecao(step2)){st.className='small text-danger fw-semibold';st.textContent='Preencha os campos obrigatórios do RN.';return;}
+   const submit=form.querySelector('[type=submit]');submit.disabled=true;
+   const raw=Object.fromEntries(new FormData(form)),d={idInternacao:raw.idInternacao,tipoParto:raw.tipoParto,ordem:Number(raw.ordem),nomeRn:raw.nomeRn,parto:{},rn:{}};
+   fs.forEach(f=>d[f.scope][f.key]=raw[f.scope+'_'+f.key]);
+   try{await rpc('registrarNascimento',d);st.className='small text-success fw-semibold';st.textContent='Nascimento salvo. Consulte a ficha da mãe; o RN ainda não está internado.';submit.textContent='Salvo';if(typeof carregarDashboard==='function')carregarDashboard();}
+   catch(err){st.className='small text-danger fw-semibold';st.textContent=err.message;submit.disabled=false;}
  });
  }catch(e){alert(e.message);}
 }
@@ -139,6 +199,6 @@ function init(){
  ['seletorSetor','headerSetor','filtroSetor','filtroAno','filtroMes'].forEach(id=>el(id)?.addEventListener('change',()=>setTimeout(refresh,0)));
  refresh();
 }
-window.NatusNascimentos={detalhes,refresh};
+window.NatusNascimentos={registrar,detalhes,refresh};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

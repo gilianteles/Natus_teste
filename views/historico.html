@@ -122,6 +122,8 @@
             </div>
           </div>
 
+          <div id="statusAcaoHistorico" class="alert d-none" role="status" aria-live="polite"></div>
+
           <h6 class="fw-bold text-secondary mb-3"><i class="bi bi-hospital me-2"></i>Linha do Tempo da Internação</h6>
           <div id="timelineContainer" class="timeline"></div>
         </div>
@@ -131,6 +133,37 @@
           <p class="mt-2">Busque e selecione um paciente para ver o histórico completo da internação.</p>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modalCancelarAlta" tabindex="-1" aria-labelledby="tituloCancelarAlta" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <form class="modal-content" id="formCancelarAlta" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="tituloCancelarAlta"><i class="bi bi-arrow-counterclockwise me-2"></i>Cancelar alta</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div id="cancelarAltaInfo" class="mb-3"></div>
+          <div id="cancelarAltaAviso" class="alert d-none" role="alert"></div>
+          <div id="cancelarAltaLeitoWrap" class="mb-3 d-none">
+            <label class="form-label fw-semibold" for="cancelarAltaLeito">Leito disponível para o retorno *</label>
+            <select id="cancelarAltaLeito" class="form-select"></select>
+            <div class="form-text">O leito anterior não está disponível. Escolha um leito livre do setor.</div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold" for="cancelarAltaJustificativa">Justificativa *</label>
+            <textarea id="cancelarAltaJustificativa" class="form-control" rows="3" maxlength="1000" required placeholder="Descreva o motivo do cancelamento da alta (obrigatório)"></textarea>
+          </div>
+          <div id="cancelarAltaStatus" class="small" role="status" aria-live="polite"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Fechar</button>
+          <button type="submit" class="btn btn-danger fw-semibold" id="btnConfirmarCancelarAlta">
+            <i class="bi bi-check2-circle me-1"></i>Confirmar cancelamento
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -205,10 +238,17 @@
       `).join('');
     }
 
+    let pacienteHistoricoAtual = null;
+    let cancelamentoAltaOpcoes = null;
+    let modalCancelarAlta = null;
+
     function selecionarPaciente(idPaciente) {
+      pacienteHistoricoAtual = idPaciente;
       const areaHistorico = document.getElementById('areaHistorico');
       const areaVazia = document.getElementById('areaVazia');
       const timelineContainer = document.getElementById('timelineContainer');
+      const statusAcao = document.getElementById('statusAcaoHistorico');
+      if (statusAcao) { statusAcao.className = 'alert d-none'; statusAcao.textContent = ''; }
 
       timelineContainer.innerHTML = '<div class="text-muted small"><span class="spinner-border spinner-border-sm me-1"></span> Carregando histórico...</div>';
       areaVazia.classList.add('d-none');
@@ -254,9 +294,12 @@
           <div class="timeline-item ${NatusEscape.html(situacao.classe)}">
             <div class="timeline-dot"></div>
             <div class="card shadow-sm border-0 p-3">
-              <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                 <h6 class="fw-bold mb-0"><i class="bi ${NatusEscape.html(situacao.icone)} me-1"></i> ${NatusEscape.html(i.setor)} · ${NatusEscape.html(i.leito)}</h6>
-                <span class="badge ${NatusEscape.html(i.statusInternacao === 'Ativo' ? 'bg-info text-dark' : 'bg-secondary')}">${NatusEscape.html(i.statusInternacao)}</span>
+                <div class="d-flex align-items-center gap-2">
+                  ${i.statusInternacao === 'Alta' && i.podeCancelarAlta ? `<button type="button" class="btn btn-sm btn-outline-danger fw-semibold js-cancelar-alta" data-id="${NatusEscape.html(i.idInternacao)}" onclick="abrirCancelarAlta(this.getAttribute('data-id'))"><i class="bi bi-x-circle me-1"></i>Cancelar Alta</button>` : ''}
+                  <span class="badge ${NatusEscape.html(i.statusInternacao === 'Ativo' ? 'bg-info text-dark' : 'bg-secondary')}">${NatusEscape.html(i.statusInternacao)}</span>
+                </div>
               </div>
               <ul class="list-group list-group-flush small">
                 <li class="list-group-item bg-transparent px-0 py-1 d-flex justify-content-between"><span class="text-muted">Entrada:</span><strong>${NatusEscape.html(i.dataHoraEntrada || '-')}</strong></li>
@@ -276,6 +319,127 @@
         `;
       }).join('');
     }
+
+    function abrirCancelarAlta(idInternacao) {
+      if (!idInternacao) return;
+      const st = document.getElementById('cancelarAltaStatus');
+      st.textContent = 'Carregando dados da alta...';
+      st.className = 'small text-muted';
+      document.getElementById('cancelarAltaInfo').innerHTML = '';
+      document.getElementById('cancelarAltaJustificativa').value = '';
+      document.getElementById('cancelarAltaLeito').innerHTML = '';
+      document.getElementById('cancelarAltaLeitoWrap').classList.add('d-none');
+      const aviso = document.getElementById('cancelarAltaAviso');
+      aviso.className = 'alert d-none';
+      const btn = document.getElementById('btnConfirmarCancelarAlta');
+      btn.disabled = true;
+      cancelamentoAltaOpcoes = null;
+      google.script.run
+        .withSuccessHandler(opcoes => {
+          cancelamentoAltaOpcoes = opcoes;
+          if (!modalCancelarAlta) modalCancelarAlta = new bootstrap.Modal(document.getElementById('modalCancelarAlta'));
+          preencherCancelarAlta(opcoes);
+          modalCancelarAlta.show();
+        })
+        .withFailureHandler(err => {
+          alert(err && err.message ? err.message : 'Não foi possível carregar os dados da alta.');
+        })
+        .obterOpcoesCancelamentoAlta(idInternacao);
+    }
+
+    function preencherCancelarAlta(op) {
+      const st = document.getElementById('cancelarAltaStatus');
+      const info = op.leitoAnterior || {};
+      const leitoAnteriorTexto = (info.numeroLeito || 'Sem leito') + ' (' + (info.status || '-') + ')';
+      document.getElementById('cancelarAltaInfo').innerHTML = `
+        <div class="border rounded-3 p-3 bg-light">
+          <div class="fw-bold">${NatusEscape.html(op.paciente || 'Paciente')}</div>
+          <div class="small text-muted mb-2">Setor ${NatusEscape.html(op.setor)} · Entrada em ${NatusEscape.html(op.dataHoraEntrada || '-')}</div>
+          <div class="small">Leito anterior: <strong>${NatusEscape.html(leitoAnteriorTexto)}</strong></div>
+        </div>`;
+      const aviso = document.getElementById('cancelarAltaAviso');
+      const wrap = document.getElementById('cancelarAltaLeitoWrap');
+      const select = document.getElementById('cancelarAltaLeito');
+      const btn = document.getElementById('btnConfirmarCancelarAlta');
+      const just = document.getElementById('cancelarAltaJustificativa');
+      just.disabled = false;
+      st.textContent = '';
+      st.className = 'small';
+      btn.disabled = false;
+      if (op.pacienteComOutraInternacaoAtiva) {
+        aviso.className = 'alert alert-danger';
+        aviso.textContent = 'Este paciente já possui outra internação ativa. Encerre a internação atual antes de cancelar esta alta.';
+        just.disabled = true;
+        btn.disabled = true;
+        return;
+      }
+      if (op.retornoAutomatico) {
+        aviso.className = 'alert alert-success';
+        aviso.textContent = info.disponivel
+          ? 'O paciente retornará ao leito anterior (' + leitoAnteriorTexto + ') e os dias internados continuam sendo contados a partir da entrada original.'
+          : 'Será criado um novo leito virtual da UEN para o retorno do paciente. Os dias internados continuam sendo contados a partir da entrada original.';
+        return;
+      }
+      if (op.leitosDisponiveis && op.leitosDisponiveis.length) {
+        aviso.className = 'alert alert-warning';
+        aviso.textContent = 'O leito anterior (' + leitoAnteriorTexto + ') não está disponível. Selecione um leito livre para o retorno do paciente.';
+        wrap.classList.remove('d-none');
+        select.innerHTML = '<option value="">Selecione um leito...</option>' + op.leitosDisponiveis.map(l =>
+          `<option value="${NatusEscape.html(l.idLeito)}">Leito ${NatusEscape.html(l.numeroLeito)}</option>`).join('');
+        select.required = true;
+        return;
+      }
+      aviso.className = 'alert alert-danger';
+      aviso.textContent = 'O leito anterior (' + leitoAnteriorTexto + ') não está disponível e não há leitos livres neste setor. Libere um leito antes de cancelar a alta.';
+      btn.disabled = true;
+    }
+
+    document.getElementById('formCancelarAlta')?.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!cancelamentoAltaOpcoes) return;
+      const st = document.getElementById('cancelarAltaStatus');
+      const btn = document.getElementById('btnConfirmarCancelarAlta');
+      const justificativa = document.getElementById('cancelarAltaJustificativa').value.trim();
+      if (!justificativa) {
+        st.className = 'small text-danger fw-semibold';
+        st.textContent = 'Informe a justificativa para cancelar a alta.';
+        document.getElementById('cancelarAltaJustificativa').focus();
+        return;
+      }
+      const payload = { idInternacao: cancelamentoAltaOpcoes.idInternacao, justificativa };
+      const wrap = document.getElementById('cancelarAltaLeitoWrap');
+      if (!wrap.classList.contains('d-none')) {
+        const leitoId = document.getElementById('cancelarAltaLeito').value;
+        if (!leitoId) {
+          st.className = 'small text-danger fw-semibold';
+          st.textContent = 'Selecione um leito disponível para o retorno.';
+          document.getElementById('cancelarAltaLeito').focus();
+          return;
+        }
+        payload.leitoId = leitoId;
+      }
+      btn.disabled = true;
+      st.className = 'small text-muted';
+      st.textContent = 'Cancelando alta...';
+      google.script.run
+        .withSuccessHandler(res => {
+          if (modalCancelarAlta) modalCancelarAlta.hide();
+          const statusAcao = document.getElementById('statusAcaoHistorico');
+          const setor = (res && res.setor) || cancelamentoAltaOpcoes.setor;
+          const numeroLeito = (res && res.numeroLeito) || '';
+          selecionarPaciente(pacienteHistoricoAtual);
+          if (statusAcao) {
+            statusAcao.className = 'alert alert-success';
+            statusAcao.textContent = 'Alta cancelada. Paciente retornou ao leito ' + (numeroLeito ? numeroLeito + ' · ' : '') + setor + '.';
+          }
+        })
+        .withFailureHandler(err => {
+          st.className = 'small text-danger fw-semibold';
+          st.textContent = err && err.message ? err.message : 'Não foi possível cancelar a alta.';
+          btn.disabled = false;
+        })
+        .cancelarAlta(payload);
+    });
   </script>
 
 <script id="natus-premium-shared-js">
