@@ -5,6 +5,7 @@
   'use strict';
   var el = function (id) { return document.getElementById(id); };
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  var rotuloLeito = function (v) { var s = String(v == null ? '' : v).trim(); return s ? (/^leito\b/i.test(s) ? s : 'Leito ' + s) : ''; };
   var dados = null;
 
   function idAtual() {
@@ -108,7 +109,7 @@
     cartao('Última escuta inicial','bi-clipboard2-pulse',t?[t.data,t.risco,t.queixa].filter(Boolean):[],i.triagemDisponivel===false?'Triagem indisponível.':'Nenhum acolhimento vinculado.');
     const ex=cartao('Exames','bi-flask',i.exames.slice(0,2).map(e=>e.data+' · '+e.nome),i.examesDisponiveis===false?'Exames indisponíveis.':'Nenhum resultado registrado.');
     acao(ex,'Ver todos',()=>selecionar('exames'));
-    cartao('Internação na maternidade','bi-hospital',[p.tipoPaciente,p.setor,p.numeroLeito&&'Leito '+p.numeroLeito,p.dataHoraEntrada].filter(Boolean),'Dados não informados.');
+    cartao('Internação na maternidade','bi-hospital',[p.tipoPaciente,p.setor,p.numeroLeito&&rotuloLeito(p.numeroLeito),p.dataHoraEntrada].filter(Boolean),'Dados não informados.');
     const ult=cartao('Últimas evoluções','bi-journal-medical',(i.evolucoes||[]).slice(0,3).map(e=>e.dataHora+' · '+e.profissional+(e.cancelada?' · Cancelada':'')),'Nenhuma evolução nesta internação.');
     acao(ult,'Abrir prontuário',()=>selecionar('clinica'));
     selecionar(abaAtual);

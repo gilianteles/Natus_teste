@@ -30,6 +30,11 @@ Sem migração de banco: o cancelamento de alta reutiliza as tabelas existentes 
 - Nos setores **PPP, CCO e CPNI**, o painel exibe o card **Nascimentos Hoje** com o total de nascimentos do dia (data do nascimento, fuso de Manaus) e a divisão por sexo (Masculino/Feminino).
 - Calculado em `lib/painel.js` (`nascimentosHoje`) a partir de `nascimentos` + `partos`, com fallback para o sexo do cadastro do RN; em setores fora da lista o campo é `null`.
 
+## 5. Ajustes visuais e Dashboard
+
+- **Rótulo de leito sem duplicação:** exibições que prefixavam "Leito " agora reaproveitam o nome completo quando o leito já se chama "Leito 02" (modal Cancelar Alta, seleção de Mãe no Registro de nascimento, prontuário e mensagem de retorno da alta).
+- **Partos por Enfermeiro(a)s:** adicionado card na Produção obstétrica do Dashboard (Visão Geral/mensal) com a quantidade de partos cujo campo **Quem assistiu ao parto?** é de enfermeiro(a) (Obstetra, Residente ou Enfermeiro e Residente), contando um parto gemelar uma única vez. Calculado em `lib/nascimentos.js` (`agregar`) e exibido por `public/natus-nascimentos.js`.
+
 ## Testes
 
 - Novo teste isolado (PGlite em memória): `scripts/cancelar-alta-test.js`, incluído em `npm test`.

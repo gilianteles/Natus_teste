@@ -131,7 +131,24 @@ async function main(){
  assert.deepEqual((await P.getPainelOperacionalData(ctx,'CPNI')).nascimentosHoje,{total:0,masculinos:0,femininos:0});
  assert.equal((await P.getPainelOperacionalData(ctx,'UTIN 1')).nascimentosHoje,null);
 
- console.log('OK: cancelar alta (justificativa, permissão, leito anterior, leito ocupado, ALCON, UEN) e Nascimentos Hoje no censo.');
+ // 8) Dashboard: cards de partos incluem contagem por Enfermeiro(a)s (uma vez por parto).
+ const fixturePartos=[
+  {id_parto:'p1',data_parto:'2026-09-01',data_nascimento:'2026-09-01',hora_nascimento:'10:00',condicao:'Nascido Vivo',dados:{AA:'M'},dados_parto:{AT:'ENFERMEIRO OBSTETRA'},tipo_parto:'Normal'},
+  {id_parto:'p1',data_parto:'2026-09-01',data_nascimento:'2026-09-01',hora_nascimento:'10:05',condicao:'Nascido Vivo',dados:{AA:'F'},dados_parto:{AT:'ENFERMEIRO OBSTETRA'},tipo_parto:'Normal'},
+  {id_parto:'p2',data_parto:'2026-09-02',data_nascimento:'2026-09-02',hora_nascimento:'11:00',condicao:'Nascido Vivo',dados:{AA:'F'},dados_parto:{AT:'ENFERMEIRO RESIDENTE'},tipo_parto:'Normal'},
+  {id_parto:'p3',data_parto:'2026-09-03',data_nascimento:'2026-09-03',hora_nascimento:'12:00',condicao:'Nascido Vivo',dados:{AA:'M'},dados_parto:{AT:'ENFERMEIRO E RESIDENTE'},tipo_parto:'Normal'},
+  {id_parto:'p4',data_parto:'2026-09-04',data_nascimento:'2026-09-04',hora_nascimento:'13:00',condicao:'Nascido Vivo',dados:{AA:'M'},dados_parto:{AT:'MÉDICO OBSTETRA'},tipo_parto:'Cesárea'},
+  {id_parto:'p5',data_parto:'2026-09-05',data_nascimento:'2026-09-05',hora_nascimento:'14:00',condicao:'Nascido Vivo',dados:{AA:'F'},dados_parto:{},tipo_parto:'Normal'}
+ ];
+ const ag=N.agregar(fixturePartos,2026,9);
+ assert.equal(ag.kpis.partos,5);assert.equal(ag.kpis.partosEnfermeiro,3);
+ const anoHoje=Number(hoje.slice(0,4)),mesHoje=Number(hoje.slice(5,7));
+ const mEnf=await admit('CCO','C1','MAE','Mãe Enfermeiro','2026-01-10');
+ await N.registrarNascimento(ctx,{idInternacao:mEnf.idInternacao,ordem:1,tipoParto:'Normal',parto:{F:30,R:'SIM',B:'10',AT:'ENFERMEIRO OBSTETRA'},rn:{AS:hoje,W:'09:00',X:'Nascido Vivo',AA:'F',AB:3100,Y:9,Z:10}});
+ const dashCco=await N.obterDashboardNascimentos(ctx,{setor:'CCO',ano:anoHoje,mes:mesHoje});
+ assert.equal(dashCco.kpis.partos,1);assert.equal(dashCco.kpis.partosEnfermeiro,1);
+
+ console.log('OK: cancelar alta (justificativa, permissão, leito anterior, leito ocupado, ALCON, UEN), Nascimentos Hoje e partos por enfermeiro(a)s.');
  await db.close();
 }
 main().catch(e=>{console.error(e);process.exit(1);});

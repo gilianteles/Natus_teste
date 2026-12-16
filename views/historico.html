@@ -320,6 +320,12 @@
       }).join('');
     }
 
+    function rotuloLeito(numero) {
+      const s = String(numero || '').trim();
+      if (!s) return '';
+      return /^leito\b/i.test(s) ? s : 'Leito ' + s;
+    }
+
     function abrirCancelarAlta(idInternacao) {
       if (!idInternacao) return;
       const st = document.getElementById('cancelarAltaStatus');
@@ -385,7 +391,7 @@
         aviso.textContent = 'O leito anterior (' + leitoAnteriorTexto + ') não está disponível. Selecione um leito livre para o retorno do paciente.';
         wrap.classList.remove('d-none');
         select.innerHTML = '<option value="">Selecione um leito...</option>' + op.leitosDisponiveis.map(l =>
-          `<option value="${NatusEscape.html(l.idLeito)}">Leito ${NatusEscape.html(l.numeroLeito)}</option>`).join('');
+          `<option value="${NatusEscape.html(l.idLeito)}">${NatusEscape.html(rotuloLeito(l.numeroLeito))}</option>`).join('');
         select.required = true;
         return;
       }
@@ -430,7 +436,7 @@
           selecionarPaciente(pacienteHistoricoAtual);
           if (statusAcao) {
             statusAcao.className = 'alert alert-success';
-            statusAcao.textContent = 'Alta cancelada. Paciente retornou ao leito ' + (numeroLeito ? numeroLeito + ' · ' : '') + setor + '.';
+            statusAcao.textContent = 'Alta cancelada. Paciente retornou ao ' + (numeroLeito ? rotuloLeito(numeroLeito) + ' · ' : 'leito · ') + setor + '.';
           }
         })
         .withFailureHandler(err => {

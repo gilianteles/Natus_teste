@@ -2,6 +2,7 @@
 (function(){
 'use strict';
 const el=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rotuloLeito=v=>{const s=String(v??'').trim();return s?(/^leito\b/i.test(s)?s:'Leito '+s):'';};
 const rpc=(fn,...a)=>new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...a));
 const MESES_CURTOS=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
 const setor=()=>typeof setorAtualParam!=='undefined'?setorAtualParam:(typeof setorAtual!=='undefined'?setorAtual:(el('filtroSetor')?.value||'TODOS'));
@@ -35,7 +36,7 @@ async function registrar(idInternacaoMae){
  <section data-nasc-step="1">
    <p class="text-muted small">O RN fica vinculado à mãe. A internação, quando necessária, é registrada separadamente.</p>
    <div class="row">
-     <label class="col-md-6 mb-3">Mãe *<select name="idInternacao" id="nascMae" class="form-select" required><option value="">Selecione</option>${moms.map(m=>`<option value="${esc(m.idInternacao)}" ${String(m.idInternacao)===maesSelecionada?'selected':''}>${esc(m.nome)} — Leito ${esc(m.numeroLeito)}</option>`).join('')}</select></label>
+     <label class="col-md-6 mb-3">Mãe *<select name="idInternacao" id="nascMae" class="form-select" required><option value="">Selecione</option>${moms.map(m=>`<option value="${esc(m.idInternacao)}" ${String(m.idInternacao)===maesSelecionada?'selected':''}>${esc(m.nome)}${m.numeroLeito?` — ${esc(rotuloLeito(m.numeroLeito))}`:''}</option>`).join('')}</select></label>
      <label class="col-md-3 mb-3">Tipo de parto *<select name="tipoParto" class="form-select" required>${(setor()==='CCO'?['Cesárea']:['Normal','Cesárea']).map(x=>`<option>${x}</option>`).join('')}</select></label>
    </div>
    <h4>Dados da mãe e do parto</h4>
@@ -145,7 +146,7 @@ async function refresh(){
  if(alcon){const inicio=isPanel?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Manaus'}).format(now):`${ano}-${String(mes).padStart(2,'0')}-01`;const fim=isPanel?inicio:`${ano}-${String(mes).padStart(2,'0')}-${new Date(ano,mes,0).getDate()}`;const r=await rpc('obterAltasBinomio',{setor:s,inicio,fim});if(id===request)area.innerHTML=box(`Altas de binômio ${isPanel?'hoje':'no mês'}`,`<strong class="fs-2">${r.total}</strong><p>Alta conjunta ou mãe com RN apenas vinculado.</p>`);return;}
  if(isPanel){area.hidden=true;return;}
  const d=await rpc('obterDashboardNascimentos',{setor:s.startsWith('Todos')?'TODOS':s,ano,mes});if(id!==request)return;
- const labels={internacoes:'Internações maternas',partos:'Partos',nascimentos:'Nascimentos',vivos:'Nascidos vivos',mortos:'Nascidos mortos'};
+ const labels={internacoes:'Internações maternas',partos:'Partos',partosEnfermeiro:'Partos por Enfermeiro(a)s',nascimentos:'Nascimentos',vivos:'Nascidos vivos',mortos:'Nascidos mortos'};
  area.innerHTML='<h3>Partos e nascimentos</h3><p>Por data do nascimento e setor de origem. Gemelares: um parto, dois nascimentos. Internações maternas usam a data de admissão.</p><div class="row g-3 nasc-kpis">'+Object.entries(d.kpis).map(([k,v])=>`<div class="col-6 col-md-4 col-xl">${box(labels[k],`<strong class="fs-2">${v}</strong>${k==='nascimentos'?`<div class="nasc-sexos" aria-label="Nascimentos por sexo"><span class="nasc-sexo nasc-sexo-m" title="Masculino"><i class="bi bi-gender-male" aria-hidden="true"></i><b>${(d.sexos&&d.sexos.masculinos)||0}</b><small>Masculino</small></span><span class="nasc-sexo nasc-sexo-f" title="Feminino"><i class="bi bi-gender-female" aria-hidden="true"></i><b>${(d.sexos&&d.sexos.femininos)||0}</b><small>Feminino</small></span></div>`:''}`)}</div>`).join('')+'</div><button id="exportNasc" class="btn btn-outline-primary mb-3">Exportar indicadores CSV</button><div id="nascCharts" class="row"></div><h4>Relatório diário</h4><div class="table-responsive"><table class="table"><thead><tr><th>Dia</th><th>Internações maternas</th><th>Partos</th><th>Nascimentos</th><th>Vivos</th><th>Mortos</th></tr></thead><tbody>'+d.diarios.map(r=>`<tr><td>${r.dia}</td><td>${r.internacoes}</td><td>${r.partos}</td><td>${r.nascimentos}</td><td>${r.vivos}</td><td>${r.mortos}</td></tr>`).join('')+'</tbody></table></div>';
  const chart=(label,counts,total)=>{const host=document.createElement('div');host.className='col-lg-6';host.innerHTML=box(label,Object.entries(counts).map(([k,v])=>`<div class="mb-2">${esc(k)}: <b>${v}</b> (${total?(100*v/total).toFixed(1):0}%)<div class="progress" role="img" aria-label="${esc(k)}: ${v}"><div class="progress-bar" style="width:${total?100*v/total:0}%"></div></div></div>`).join(''));el('nascCharts').append(host);};
  chart('Partos por mês (ano selecionado)',Object.fromEntries(d.mensais.map(r=>[r.mes,r.partos])),d.mensais.reduce((s,r)=>s+r.partos,0));
