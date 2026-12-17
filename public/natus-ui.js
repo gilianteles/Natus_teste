@@ -229,73 +229,16 @@
     });
   }
 
-  /* ---------- Ícones por categoria de setor ---------- */
-  var ICONES_SETOR = {
-    neonatal: {
-      rotulo: 'Neonatal / RN',
-      svg: '<circle cx="12" cy="5" r="2.6"/><path d="M12 7.6V9"/><path d="M3.5 12.2c0-1.9 3.8-3.2 8.5-3.2s8.5 1.3 8.5 3.2-3.8 3.2-8.5 3.2-8.5-1.3-8.5-3.2z"/><path d="M9.4 15.2v2.6a2.6 2.6 0 0 0 5.2 0v-2.6"/><circle cx="12" cy="12.2" r=".6"/>'
-    },
-    obstetrico: {
-      rotulo: 'Obstetrícia / Materno',
-      svg: '<circle cx="10" cy="4.6" r="2.2"/><path d="M10 8.2c-1.6 0-2.6 1.1-2.6 2.6v3.3"/><path d="M10 8.2c2.9 0 4.9 2.2 4.9 5.2 0 2-1.1 3.6-2.9 4.2V21"/><path d="M7.4 14.1c0 2.4 1.1 3.5 2.6 3.8V21"/>'
-    },
-    centro: {
-      rotulo: 'Centro Obstétrico',
-      svg: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M6 10.5h3l1.5-3 3 6 1.5-3h3"/><path d="M9 20h6M12 16.5V20"/>'
-    },
-    internacao: {
-      rotulo: 'Internação / Leito',
-      svg: '<path d="M3 6v13"/><path d="M3 15h18v4"/><path d="M21 15v-2.5a3 3 0 0 0-3-3h-7V15"/><circle cx="7" cy="11.6" r="1.8"/>'
-    },
-    geral: {
-      rotulo: 'Setor assistencial',
-      svg: '<path d="M5 21V4.5A1.5 1.5 0 0 1 6.5 3h11A1.5 1.5 0 0 1 19 4.5V21"/><path d="M3 21h18"/><path d="M12 6.5v5M9.5 9h5"/><path d="M10 21v-4h4v4"/>'
-    }
-  };
-
-  function categoriaSetor(nome, tipo) {
-    var norm = function (v) {
-      return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
-    };
-    var n = norm(nome);
-    var t = norm(tipo);
-    if (/NEONAT|UCINCA|UCINCO|UCINC|UTIN|UCIN|^UEN$/.test(n) || /NEONAT|UCINCA|UCINCO|UTIN|UCIN/.test(t)) return 'neonatal';
-    if (/^(CCO|CPNI)\b/.test(n) || /CENTRO/.test(t)) return 'centro';
-    if (/OBSTETR|MATERN/.test(t) || /MATERN|^PPP$|ADMISS/.test(n)) return 'obstetrico';
-    if (/INTERNA|ENFERMARIA/.test(t) || /^(ALCON|SRPA|UGAR)\b/.test(n)) return 'internacao';
-    return 'geral';
-  }
-
-  function iconeSetor(nome, tipo, className) {
-    var c = ICONES_SETOR[categoriaSetor(nome, tipo)] || ICONES_SETOR.geral;
-    var cls = className ? ' ' + className : '';
-    return '<svg class="setor-svg' + cls + '" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="' + c.rotulo + '"><title>' + c.rotulo + '</title>' + c.svg + '</svg>';
-  }
-
-  function aplicarIconesSetores(container) {
-    var scope = container || document;
-    scope.querySelectorAll('[data-setor-icon]').forEach(function (el) {
-      var nome = el.getAttribute('data-setor-nome') || el.getAttribute('data-setor') || el.getAttribute('data-setor-icon') || '';
-      var tipo = el.getAttribute('data-setor-tipo') || el.getAttribute('data-tipo') || '';
-      var cls = el.getAttribute('data-icon-class') || '';
-      el.innerHTML = iconeSetor(nome, tipo, cls);
-    });
-  }
-
   window.NatusUI = {
     alternarTema: alternarTema, definirTema: definirTema, temaAtual: temaAtual, sair: sairPadrao,
     alternarSidebar: toggleSidebarState, aplicarSidebarState: applySidebarState, aplicarVisibilidadeMenu: aplicarVisibilidadeMenu,
-    categoriaSetor: categoriaSetor, iconeSetor: iconeSetor, aplicarIconesSetores: aplicarIconesSetores,
     cor: function (n) { return cssVar('--' + n); }
   };
   // API global pedida pela especificação de UX (usada também pelas telas que já a referenciam).
   window.toggleSidebarState = toggleSidebarState;
   window.applySidebarState = applySidebarState;
   window.aplicarVisibilidadeMenu = aplicarVisibilidadeMenu;
-  window.categoriaSetor = categoriaSetor;
-  window.iconeSetor = iconeSetor;
-  window.aplicarIconesSetores = aplicarIconesSetores;
 
-  function pronto() { definirTema(temaAtual(), false); iniciarRail(); iniciarSidebar(); aplicarIconesSetores(); }
+  function pronto() { definirTema(temaAtual(), false); iniciarRail(); iniciarSidebar(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pronto); else pronto();
 })();
