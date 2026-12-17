@@ -45,6 +45,7 @@
       '<div class="kb-nome">' + esc(c.nome) + '</div>' +
       '<div class="kb-meta"><span><i class="bi bi-clock-history me-1"></i>' + esc(c.dataHoraEntrada || c.criadoEm || '—') + '</span>' +
       (c.tipoPaciente ? '<span><i class="bi bi-gender-ambiguous me-1"></i>' + esc(c.tipoPaciente) + '</span>' : '') + '</div>' +
+      (window.NatusLegenda ? NatusLegenda.selo(c.setor, c.entradaMs, c.diasInternado) : '') +
       '<div class="kb-tags">' + tags.join('') + '</div>' +
       (c.observacao ? '<div class="kb-obs"><i class="bi bi-chat-left-text me-1"></i>' + esc(c.observacao) + '</div>' : '') +
       nav + '</div>';
