@@ -151,7 +151,13 @@
     </div>
 
     <!-- Painel Principal de Leitos -->
-    <h5 class="nt-section-title"><i class="bi bi-grid-3x3-gap-fill"></i> Leitos · <span id="tituloSetor" class="text-primary"></span></h5>
+    <div class="nt-beds-head">
+      <h5 class="nt-section-title"><i class="bi bi-grid-3x3-gap-fill"></i> Leitos · <span id="tituloSetor" class="text-primary"></span></h5>
+      <div class="nt-view-toggle" role="group" aria-label="Modo de visualização dos leitos">
+        <button type="button" class="nt-view-btn" id="btnViewLista" data-view="lista" aria-pressed="false" onclick="alternarModoVisualizacaoLeitos('lista')"><i class="bi bi-list-ul" aria-hidden="true"></i> Lista</button>
+        <button type="button" class="nt-view-btn active" id="btnViewCartoes" data-view="cartoes" aria-pressed="true" onclick="alternarModoVisualizacaoLeitos('cartoes')"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> Cartões</button>
+      </div>
+    </div>
     <div class="row g-3 mb-5" id="grid-leitos"></div>
   </div>
 
@@ -729,6 +735,18 @@
     let globalInternadosAtivos = [];
     let globalPacientesSemLeito = [];
     let listaSetoresGlobal = [];
+    // Visualização dos leitos: o padrão ao abrir a tela é sempre Cartões.
+    let modoVisualizacaoLeitos = 'cartoes';
+
+    function alternarModoVisualizacaoLeitos(modo) {
+      modoVisualizacaoLeitos = modo === 'lista' ? 'lista' : 'cartoes';
+      document.querySelectorAll('.nt-view-toggle .nt-view-btn').forEach(btn => {
+        const ativo = btn.dataset.view === modoVisualizacaoLeitos;
+        btn.classList.toggle('active', ativo);
+        btn.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+      });
+      filtrarEBuscar();
+    }
 
     const OPCOES_ORIGEM_BASE = ["DOMICILIAR", "ADMISSÃO", "CCO", "PPP", "CPNI", "UCINCA", "UCINCO", "UTIN 1", "UTIN 2", "UTIN 3", "ALCON 1", "ALCON 2", "SRPA", "UEN", "OUTRO HOSPITAL", "VAGA ZERO", "VIA PÚBLICA"];
     const ROTULO_SETOR = { "UEN": "Leito Extra CCO Neonatal" };
@@ -1599,9 +1617,12 @@
       const exameAtivo = leito.Exame_Externo === 'Sim';
       const incluirEdicao = opcoes.incluirEdicao !== false && idPaciente;
       const incluirTrocaSaida = opcoes.incluirTrocaSaida !== false && idInternacao;
+      const atributosPopper = opcoes.tabela
+        ? `data-bs-popper-config='{"strategy":"fixed"}'`
+        : 'data-bs-display="static"';
       return `
         <div class="dropdown dropup acoes-dropdown" onclick="event.stopPropagation();">
-          <button type="button" class="btn btn-sm btn-primary fw-semibold dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" onclick="event.stopPropagation();">
+          <button type="button" class="btn btn-sm btn-primary fw-semibold dropdown-toggle" data-bs-toggle="dropdown" ${atributosPopper} aria-expanded="false" onclick="event.stopPropagation();">
             <i class="bi bi-list-check me-1"></i>Ações
           </button>
           <ul class="dropdown-menu dropdown-menu-end shadow">
@@ -1623,11 +1644,20 @@
         return;
       }
 
-      globalDataLeitos.slice().sort((a, b) => calcularHorasAguardando(b.dataHoraInternacaoCompleta) - calcularHorasAguardando(a.dataHoraInternacaoCompleta)).forEach(leito => {
-        const nome = (leito.pacienteNome || '').toLowerCase();
-        const num = (leito.Numero_Leito || '').toLowerCase();
-        if (texto && !nome.includes(texto) && !num.includes(texto)) return;
+      const leitos = globalDataLeitos.slice()
+        .sort((a, b) => calcularHorasAguardando(b.dataHoraInternacaoCompleta) - calcularHorasAguardando(a.dataHoraInternacaoCompleta))
+        .filter(leito => {
+          const nome = (leito.pacienteNome || '').toLowerCase();
+          const num = (leito.Numero_Leito || '').toLowerCase();
+          return !texto || nome.includes(texto) || num.includes(texto);
+        });
 
+      if (modoVisualizacaoLeitos === 'lista') {
+        renderizarTabelaUEN(leitos);
+        return;
+      }
+
+      leitos.forEach(leito => {
         const horas = calcularHorasAguardando(leito.dataHoraInternacaoCompleta);
         const nivel = horas >= 48 ? 'danger' : (horas >= 24 ? 'warning' : 'info');
         const gravidade = leito.gravidade || 'Não informada';
@@ -1654,6 +1684,41 @@
           </div>
         `;
       });
+    }
+
+    function renderizarTabelaUEN(leitos) {
+      const linhas = leitos.map(leito => {
+        const horas = calcularHorasAguardando(leito.dataHoraInternacaoCompleta);
+        const nivel = horas >= 48 ? 'danger' : (horas >= 24 ? 'warning' : 'info');
+        const gravidade = leito.gravidade || 'Não informada';
+        const gravCor = gravidade === 'Grave' ? 'danger' : (gravidade === 'Moderada' ? 'warning' : 'success');
+        const selo = NatusLegenda.selo(setorAtualParam, leito.entradaMs, leito.diasInternado);
+        const bebe = leito.nascimentosVinculados ? ' <span class="badge bg-info" title="RN vinculado ao cadastro da mãe">👶</span>' : '';
+        return `
+          <tr class="nt-bed-row status-${NatusEscape.html(leito.Status || 'Ocupado')}" onclick="abrirDetalhesLeitoLista('${NatusEscape.js(leito.ID_Leito)}')">
+            <td class="nt-bed-col-leito"><strong>${NatusEscape.html(leito.Numero_Leito)}</strong></td>
+            <td><span class="fw-semibold"><i class="bi bi-person me-1 text-muted"></i>${NatusEscape.html(leito.pacienteNome || '—')}</span>${bebe}</td>
+            <td><span class="badge bg-${NatusEscape.html(gravCor)}">${NatusEscape.html(gravidade)}</span></td>
+            <td class="text-nowrap">${NatusEscape.html(leito.dataHoraInternacaoCompleta || '-')}</td>
+            <td><span class="badge bg-${NatusEscape.html(nivel)}"><i class="bi bi-clock-history me-1"></i>${NatusEscape.html(horas)}h</span></td>
+            <td>${selo || '<span class="text-muted">—</span>'}</td>
+            <td>${leito.Exame_Externo === 'Sim' ? '<span class="badge bg-warning text-dark"><i class="bi bi-clipboard2-pulse me-1"></i>Em exame externo</span>' : '<span class="text-muted">—</span>'}</td>
+            <td class="nt-bed-col-acoes">${menuAcoesLeito(leito, { incluirTrocaSaida: false, tabela: true })}</td>
+          </tr>`;
+      }).join('');
+      document.getElementById('grid-leitos').innerHTML = `
+        <div class="nt-bed-table-wrap">
+          <div class="nt-bed-table-box">
+            <div class="nt-bed-table-scroll">
+              <table class="table nt-bed-table align-middle mb-0">
+                <thead><tr>
+                  <th>Leito</th><th>Paciente</th><th>Gravidade</th><th>Entrada</th><th>Tempo</th><th>Prazo</th><th>Exame</th><th class="text-end">Ações</th>
+                </tr></thead>
+                <tbody>${linhas || '<tr><td colspan="8" class="nt-bed-empty">Nenhum leito encontrado para os filtros selecionados.</td></tr>'}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
     }
 
     // Abre o modal de admissão "Vaga Zero" da UEN (sem seleção de leito - o servidor cria o
@@ -1715,6 +1780,107 @@
       resetBotaoModal('#formAdmitirUEN button[type="submit"]', 'Confirmar Admissão Vaga Zero');
     });
 
+    function leitosFiltradosParaLista(texto, chkLivre, chkOcupado, chkReserva, chkBloqueado) {
+      return globalDataLeitos.filter(leito => {
+        if (leito.Status === 'Livre' && !chkLivre) return false;
+        if (leito.Status === 'Ocupado' && !chkOcupado) return false;
+        if ((leito.Status === 'Reserva' || leito.Status === 'Reservado') && !chkReserva) return false;
+        if (leito.Status === 'Bloqueado' && !chkBloqueado) return false;
+        const nome = (leito.pacienteNome || '').toLowerCase();
+        const nomesAlcon = [leito.nomeMae || '', leito.nomeRN || ''].join(' ').toLowerCase();
+        const num = (leito.Numero_Leito || '').toLowerCase();
+        return !texto || nome.includes(texto) || nomesAlcon.includes(texto) || num.includes(texto);
+      });
+    }
+
+    function renderizarTabelaLeitos(leitos) {
+      const setor = String(setorAtualParam || '').trim().toUpperCase();
+      const ehALCON = ['ALCON 1', 'ALCON 2'].indexOf(setor) !== -1;
+      const rotulosStatus = { Livre: 'Disponível', Ocupado: 'Ocupado', Reserva: 'Reservado', Reservado: 'Reservado', Bloqueado: 'Bloqueado', Higienizacao: 'Higienização Pendente' };
+      const badgesStatus = { Livre: 'success', Ocupado: 'danger', Reserva: 'warning text-dark', Reservado: 'warning text-dark', Bloqueado: 'secondary', Higienizacao: 'info text-white' };
+
+      const linhas = leitos.map(leito => {
+        const status = leito.Status;
+        const ocupado = status === 'Ocupado';
+        const rotuloStatus = rotulosStatus[status] || status;
+        const icon = status === 'Livre' ? 'bi-check-circle-fill' :
+                     status === 'Ocupado' ? 'bi-person-fill' :
+                     status === 'Higienizacao' ? 'bi-stars' :
+                     (status === 'Reserva' || status === 'Reservado') ? 'bi-clock-fill' : 'bi-slash-circle-fill';
+        const badgeStatus = badgesStatus[status] || 'secondary';
+        const bebe = leito.nascimentosVinculados ? ' <span class="badge bg-info" title="RN vinculado ao cadastro da mãe">👶</span>' : '';
+
+        let paciente = '<span class="text-muted">—</span>';
+        let acoes = '';
+        if (ocupado && ehALCON) {
+          const podeAdmitirMae = !leito.idPacienteMae;
+          const podeAdmitirRN = !leito.idPacienteRN;
+          paciente = `
+            <div class="fw-semibold"><i class="bi bi-person-heart me-1 text-muted"></i>Mãe: ${NatusEscape.html(leito.nomeMae || '—')}</div>
+            <div class="fw-semibold mt-1"><i class="bi bi-person-fill me-1 text-muted"></i>RN: ${NatusEscape.html(leito.nomeRN || '—')}${bebe}</div>`;
+          acoes = `
+            <div class="d-inline-flex flex-wrap gap-2 align-items-center justify-content-end">
+              ${podeAdmitirMae ? `<button type="button" class="btn btn-sm btn-success fw-semibold" onclick="event.stopPropagation(); abrirNovaInternacaoNoLeito('${NatusEscape.js(leito.ID_Leito)}', 'MAE')"><i class="bi bi-person-plus-fill me-1"></i>Admitir Mãe</button>` : ''}
+              ${podeAdmitirRN ? `<button type="button" class="btn btn-sm btn-primary fw-semibold" onclick="event.stopPropagation(); abrirNovaInternacaoNoLeito('${NatusEscape.js(leito.ID_Leito)}', 'RN')"><i class="bi bi-person-plus-fill me-1"></i>Admitir RN</button>` : ''}
+              ${menuAcoesLeito(leito, { tabela: true })}
+            </div>`;
+        } else if (ocupado) {
+          paciente = `<div class="fw-semibold"><i class="bi bi-person me-1 text-muted"></i>${NatusEscape.html(leito.pacienteNome || '—')}${bebe}</div>`;
+          acoes = menuAcoesLeito(leito, { tabela: true });
+        } else {
+          const botoes = [];
+          if (status === 'Livre') botoes.push(`<button type="button" class="btn btn-sm btn-success fw-semibold" onclick="event.stopPropagation(); abrirNovaInternacaoNoLeito('${NatusEscape.js(leito.ID_Leito)}')"><i class="bi bi-person-plus-fill me-1"></i>Admitir aqui</button>`);
+          if (status === 'Higienizacao') botoes.push(`<button type="button" class="btn btn-sm btn-info text-white fw-semibold" onclick="event.stopPropagation(); concluirHigienizacao('${NatusEscape.js(leito.ID_Leito)}')"><i class="bi bi-stars me-1"></i>Concluir Higienização</button>`);
+          botoes.push(`<button type="button" class="btn btn-sm btn-outline-secondary fw-semibold" onclick="event.stopPropagation(); abrirAlterarStatusLeito('${NatusEscape.js(leito.ID_Leito)}')"><i class="bi bi-sliders me-1"></i>Alterar Status</button>`);
+          acoes = `<div class="d-inline-flex flex-wrap gap-2 justify-content-end">${botoes.join('')}</div>`;
+        }
+
+        let internacao = '<span class="text-muted">—</span>';
+        let prazo = '<span class="text-muted">—</span>';
+        let exame = '<span class="text-muted">—</span>';
+        if (ocupado) {
+          internacao = `
+            <div class="text-nowrap"><i class="bi bi-calendar3 me-1 text-muted"></i>${NatusEscape.html(leito.dataInternacao || '-')}</div>
+            <div class="mt-1"><span class="badge bg-danger">${NatusEscape.html(leito.diasInternado)} ${NatusEscape.html(leito.diasInternado === 1 ? 'dia' : 'dias')}</span></div>`;
+          const selo = NatusLegenda.selo(setorAtualParam, leito.entradaMs, leito.diasInternado);
+          if (selo) prazo = selo;
+          if (leito.Exame_Externo === 'Sim') exame = '<span class="badge bg-warning text-dark"><i class="bi bi-clipboard2-pulse me-1"></i>Em exame externo</span>';
+        }
+
+        return `
+          <tr class="nt-bed-row status-${NatusEscape.html(status)}" onclick="abrirDetalhesLeitoLista('${NatusEscape.js(leito.ID_Leito)}')">
+            <td class="nt-bed-col-leito"><strong>${NatusEscape.html(leito.Numero_Leito)}</strong></td>
+            <td><span class="badge bg-${NatusEscape.html(badgeStatus)}"><i class="bi ${NatusEscape.html(icon)} me-1"></i>${NatusEscape.html(rotuloStatus)}</span></td>
+            <td>${paciente}</td>
+            <td>${internacao}</td>
+            <td>${prazo}</td>
+            <td>${exame}</td>
+            <td class="nt-bed-col-acoes">${acoes}</td>
+          </tr>`;
+      }).join('');
+
+      const vazio = globalDataLeitos.length
+        ? 'Nenhum leito encontrado para os filtros selecionados.'
+        : 'Nenhum leito cadastrado neste setor.';
+      document.getElementById('grid-leitos').innerHTML = `
+        <div class="nt-bed-table-wrap">
+          <div class="nt-bed-table-box">
+            <div class="nt-bed-table-scroll">
+              <table class="table nt-bed-table align-middle mb-0">
+                <thead><tr>
+                  <th>Leito</th><th>Status</th><th>Paciente</th><th>Internação</th><th>Prazo</th><th>Exame</th><th class="text-end">Ações</th>
+                </tr></thead>
+                <tbody>${linhas || `<tr><td colspan="7" class="nt-bed-empty">${NatusEscape.html(vazio)}</td></tr>`}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function abrirDetalhesLeitoLista(leitoId) {
+      abrirOffcanvasDetalhes(leitoId);
+    }
+
     function filtrarEBuscar() {
       if (String(setorAtualParam).trim().toUpperCase() === 'UEN') { renderizarGridUEN(); return; }
       const texto = document.getElementById('inputBusca').value.toLowerCase().trim();
@@ -1724,6 +1890,10 @@
       const chkBloqueado = document.getElementById('chkBloqueado').checked;
 
       const grid = document.getElementById('grid-leitos');
+      if (modoVisualizacaoLeitos === 'lista') {
+        renderizarTabelaLeitos(leitosFiltradosParaLista(texto, chkLivre, chkOcupado, chkReserva, chkBloqueado));
+        return;
+      }
       grid.innerHTML = '';
 
       globalDataLeitos.forEach(leito => {
