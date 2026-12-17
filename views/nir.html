@@ -122,7 +122,10 @@ function categoriaSetor(nome,tipo){
   return 'geral';
 }
 function iconeSetor(nome,tipo){
-  const c=ICONES_SETOR[categoriaSetor(nome,tipo)];
+  if (window.NatusUI && typeof window.NatusUI.iconeSetor === 'function') {
+    return window.NatusUI.iconeSetor(nome, tipo);
+  }
+  const c=ICONES_SETOR[categoriaSetor(nome,tipo)]||ICONES_SETOR.geral;
   return `<svg class="setor-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${c.rotulo}"><title>${c.rotulo}</title>${c.svg}</svg>`;
 }
 
