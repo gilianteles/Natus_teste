@@ -104,6 +104,28 @@
 const token="<?!= token ?>", appUrl="<?!= appUrl ?>";
 document.addEventListener('DOMContentLoaded',carregarNIR);
 
+/* Ícones por categoria de setor (SVG inline, herdam a cor do .setor-icon) */
+const ICONES_SETOR = {
+  neonatal: { rotulo:'Neonatal', svg:'<circle cx="12" cy="5" r="2.6"/><path d="M12 7.6V9"/><path d="M3.5 12.2c0-1.9 3.8-3.2 8.5-3.2s8.5 1.3 8.5 3.2-3.8 3.2-8.5 3.2-8.5-1.3-8.5-3.2z"/><path d="M9.4 15.2v2.6a2.6 2.6 0 0 0 5.2 0v-2.6"/><circle cx="12" cy="12.2" r=".6"/>' },
+  obstetrico: { rotulo:'Obstetrícia', svg:'<circle cx="10" cy="4.6" r="2.2"/><path d="M10 8.2c-1.6 0-2.6 1.1-2.6 2.6v3.3"/><path d="M10 8.2c2.9 0 4.9 2.2 4.9 5.2 0 2-1.1 3.6-2.9 4.2V21"/><path d="M7.4 14.1c0 2.4 1.1 3.5 2.6 3.8V21"/>' },
+  centro: { rotulo:'Centro Obstétrico', svg:'<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M6 10.5h3l1.5-3 3 6 1.5-3h3"/><path d="M9 20h6M12 16.5V20"/>' },
+  internacao: { rotulo:'Internação', svg:'<path d="M3 6v13"/><path d="M3 15h18v4"/><path d="M21 15v-2.5a3 3 0 0 0-3-3h-7V15"/><circle cx="7" cy="11.6" r="1.8"/>' },
+  geral: { rotulo:'Setor assistencial', svg:'<path d="M5 21V4.5A1.5 1.5 0 0 1 6.5 3h11A1.5 1.5 0 0 1 19 4.5V21"/><path d="M3 21h18"/><path d="M12 6.5v5M9.5 9h5"/><path d="M10 21v-4h4v4"/>' }
+};
+function categoriaSetor(nome,tipo){
+  const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
+  const n=norm(nome), t=norm(tipo);
+  if(/NEONAT|UCINCA|UCINCO|UCINC|UTIN|UCIN|^UEN$/.test(n)||/NEONAT|UCINCA|UCINCO|UTIN|UCIN/.test(t)) return 'neonatal';
+  if(/^(CCO|CPNI)\b/.test(n)||/CENTRO/.test(t)) return 'centro';
+  if(/OBSTETR|MATERN/.test(t)||/MATERN|^PPP$|ADMISS/.test(n)) return 'obstetrico';
+  if(/INTERNA|ENFERMARIA/.test(t)||/^(ALCON|SRPA|UGAR)\b/.test(n)) return 'internacao';
+  return 'geral';
+}
+function iconeSetor(nome,tipo){
+  const c=ICONES_SETOR[categoriaSetor(nome,tipo)];
+  return `<svg class="setor-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${c.rotulo}"><title>${c.rotulo}</title>${c.svg}</svg>`;
+}
+
 function rotuloSetor(nome){ return String(nome||'').trim().toUpperCase()==='UEN' ? 'Leito Extra CCO Neonatal' : nome; }
 function abrirNovoSetor(){ bootstrap.Modal.getOrCreateInstance(document.getElementById('modalNovoSetor')).show(); }
 function abrirUsuarios(){ cancelarEdicaoUsuario(); carregarUsuarios(); bootstrap.Modal.getOrCreateInstance(document.getElementById('modalUsuarios')).show(); }
@@ -128,7 +150,7 @@ function renderizarSetores(setores){
         <div class="setor-card" onclick="abrirSetor('${NatusEscape.js(nomeInterno)}')">
           <div class="setor-top"></div><div class="setor-body">
             <div class="d-flex justify-content-between align-items-start mb-3">
-              <div class="d-flex align-items-center gap-2"><div class="setor-icon"><i class="bi bi-hospital"></i></div>
+              <div class="d-flex align-items-center gap-2"><div class="setor-icon">${iconeSetor(nomeInterno,s.tipo)}</div>
                 <div><div class="fw-bold">${NatusEscape.html(nomeExibicao)}</div><div class="small text-muted">${NatusEscape.html(s.tipo||'Setor assistencial')}</div></div>
               </div>
               <span class="small fw-bold"><span class="status-dot" style="background:${NatusEscape.html(dot)}"></span>${NatusEscape.html(ocupado?'Lotado':atencao?'Atenção':'Disponível')}</span>
