@@ -31,7 +31,7 @@
       <label class="nt-chip"><i class="bi bi-hospital"></i>
         <select id="seletorSetor" onchange="trocarSetor(this.value)" aria-label="Setor"></select>
       </label>
-      <button class="btn btn-light btn-sm d-none" id="btnVoltarNIR" onclick="voltarParaNIR()"><i class="bi bi-diagram-3-fill me-1"></i>Painel NIR</button>
+      <button class="btn btn-light btn-sm d-none" id="btnVoltarNIR" onclick="voltarParaNIR()"><i class="bi bi-diagram-3-fill me-1"></i>Panorama dos Setores</button>
       <button class="btn btn-light btn-sm" id="btnGerenciarLeitos" data-bs-toggle="modal" data-bs-target="#modalGerenciarLeitos"><i class="bi bi-gear-fill me-1"></i>Gerenciar leitos</button>
       <!--@useractions-->
     </div>
@@ -75,7 +75,7 @@
       <article class="nt-kpi t-info d-none" id="cardNascimentosHoje">
         <div class="nt-kpi-top"><span class="nt-kpi-label">Nascimentos Hoje</span><span class="nt-kpi-icon"><i class="bi bi-emoji-smile-fill"></i></span></div>
         <div class="nt-kpi-value" id="kpi-nascimentos">0</div>
-        <div class="nt-kpi-sub"><span><i class="bi bi-gender-male me-1"></i>Masculino <strong id="kpi-nascimentos-m">0</strong></span><span><i class="bi bi-gender-female me-1"></i>Feminino <strong id="kpi-nascimentos-f">0</strong></span></div>
+        <div class="nt-kpi-sub"><span><i class="bi bi-gender-male me-1"></i>Masculino <strong id="kpi-nascimentos-m">0</strong></span><span class="nt-sexo-f"><i class="bi bi-gender-female me-1"></i>Feminino <strong id="kpi-nascimentos-f">0</strong></span></div>
       </article>
     </section>
 
@@ -1644,6 +1644,7 @@
                 <strong class="d-block text-truncate"><i class="bi bi-person me-1"></i>${NatusEscape.html(leito.pacienteNome)}</strong>
                 <div class="small mt-1"><span class="badge bg-${NatusEscape.html(gravCor)}">${NatusEscape.html(gravidade)}</span></div>
                 <div class="small text-muted mt-1"><i class="bi bi-calendar3 me-1"></i>Entrada: ${NatusEscape.html(leito.dataHoraInternacaoCompleta || '-')}</div>
+                <div class="mt-2">${NatusLegenda.selo(setorAtualParam, leito.entradaMs, leito.diasInternado)}</div>
                 ${leito.Exame_Externo === 'Sim' ? '<div class="alert alert-warning py-1 px-2 mt-2 mb-0 small fw-bold">PACIENTE EM EXAME EXTERNO</div>' : ''}
               </div>
               <div class="d-flex justify-content-end mt-2">
@@ -1757,6 +1758,7 @@
                   <small class="opacity-75"><i class="bi bi-calendar3 me-1"></i>Int: ${NatusEscape.html(leito.dataInternacao || '-')}</small>
                   <span class="badge bg-danger">${NatusEscape.html(leito.diasInternado)} ${NatusEscape.html(leito.diasInternado === 1 ? 'dia' : 'dias')}</span>
                 </div>
+                <div class="mt-2">${NatusLegenda.selo(setorAtualParam, leito.entradaMs, leito.diasInternado)}</div>
                 ${leito.Exame_Externo === 'Sim' ? '<div class="alert alert-warning py-1 px-2 mt-2 mb-0 small fw-bold"><i class="bi bi-clipboard2-pulse me-1"></i> PACIENTE EM EXAME EXTERNO</div>' : ''}
                 <div class="d-flex flex-wrap gap-2 mt-2">
                   ${podeAdmitirMae ? `<button type="button" class="btn btn-sm btn-success fw-semibold" onclick="event.stopPropagation(); abrirNovaInternacaoNoLeito('${NatusEscape.js(leito.ID_Leito)}', 'MAE')"><i class="bi bi-person-plus-fill me-1"></i>Admitir Mãe</button>` : ''}
@@ -1773,6 +1775,7 @@
                   <small class="opacity-75"><i class="bi bi-calendar3 me-1"></i>Int: ${NatusEscape.html(leito.dataInternacao || '-')}</small>
                   <span class="badge bg-danger">${NatusEscape.html(leito.diasInternado)} ${NatusEscape.html(leito.diasInternado === 1 ? 'dia' : 'dias')}</span>
                 </div>
+                <div class="mt-2">${NatusLegenda.selo(setorAtualParam, leito.entradaMs, leito.diasInternado)}</div>
                 ${leito.Exame_Externo === 'Sim' ? '<div class="alert alert-warning py-1 px-2 mt-2 mb-0 small fw-bold"><i class="bi bi-clipboard2-pulse me-1"></i> PACIENTE EM EXAME EXTERNO</div>' : ''}
                 <div class="d-flex justify-content-end align-items-center mt-2">${menuAcoesLeito(leito)}</div>
               </div>
