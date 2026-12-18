@@ -202,8 +202,8 @@
 @media (max-width: 992px) { .tv-main { grid-template-columns: 1fr; } }
 
 .bi-card-titulo i { color: var(--primary); }
-.bi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; align-items: center; }
-@media (max-width: 700px) { .bi-grid { grid-template-columns: 1fr; } }
+.nt-bigrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; align-content: start; }
+@media (max-width: 700px) { .nt-bigrid { grid-template-columns: 1fr; } }
 .bi-mini { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-width: 0; font-size: .85rem; line-height: 1.25; }
 .bi-mini-dot { width: 10px; height: 10px; border-radius: 50%; }
 .bi-mini-rot { color: var(--muted); font-weight: 600; min-width: 0; }
@@ -211,3 +211,13 @@
 .bi-higienizacao-box { background: var(--warn-soft); border: 1px solid var(--warn); border-radius: var(--radius); padding: 16px 18px; }
 .bi-higienizacao-box .bi-card-titulo { color: var(--warn); }
 .bi-higienizacao-box .bi-card-titulo i { color: var(--warn); }
+
+/* ---------- Legenda Kanban por tempo de internação ---------- */
+.nt-legenda { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 3px 10px; border-radius: 999px; font-size: .74rem; font-weight: 700; line-height: 1.4; }
+.nt-legenda-verde { background: #92d050; color: #14320a; }
+.nt-legenda-amarelo { background: #ffe500; color: #3d3200; }
+.nt-legenda-vermelho { background: #d90000; color: #fff; }
+.nt-legenda-cinza { background: #d5d8e0; color: #2b2f3a; }
+.nt-kpi-sub span.nt-sexo-f { background: rgba(219, 39, 119, .14); color: #db2777; }
+#biGiro, #biMov { grid-auto-rows: 28px; }
+.col-lg-6 > .bi-card { height: 100%; }
