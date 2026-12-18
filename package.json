@@ -4,7 +4,7 @@
   "private": true,
   "description": "Natus — Gestão Inteligente de Leitos (Maternidade Ana Braga, Manaus-AM)",
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "scripts": {
     "db:migrate": "node scripts/migrate.js",
@@ -12,7 +12,10 @@
     "db:import": "node scripts/import-sheets.js",
     "dev": "node dev-server.js",
     "test": "node scripts/review-regression-test.js && node scripts/corrections-test.js && node scripts/nascimentos-test.js && node scripts/cancelar-alta-test.js",
-    "test:smoke:database": "node scripts/smoke-test.js"
+    "test:smoke:database": "node scripts/smoke-test.js",
+    "radar:sync": "node scripts/radar-sync.mjs",
+    "radar:import": "node scripts/radar-import-postgres.mjs",
+    "radar:import:file": "node scripts/radar-import-postgres.mjs"
   },
   "dependencies": {
     "pg": "^8.13.0",
