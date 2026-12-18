@@ -506,6 +506,8 @@ body.nt-body .main { padding: 0 28px 40px; max-width: 1560px; margin-inline: aut
 .setor-top { display: none; }
 .setor-body { padding: 20px; }
 .setor-icon { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--primary-soft) !important; color: var(--primary) !important; font-size: 1.15rem; }
+.setor-icon { flex: 0 0 42px; }
+.setor-icon .setor-svg { width: 26px; height: 26px; display: block; }
 .occupancy { font-size: 2rem; font-weight: 800; letter-spacing: -.04em; color: var(--text) !important; line-height: 1; }
 .occupancy small { font-size: .8rem; color: var(--muted) !important; font-weight: 600; letter-spacing: 0; }
 .rate { font-weight: 800; color: var(--primary) !important; }
