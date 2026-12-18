@@ -104,48 +104,6 @@
 const token="<?!= token ?>", appUrl="<?!= appUrl ?>";
 document.addEventListener('DOMContentLoaded',carregarNIR);
 
-/* Ícones dos setores (SVG inline, herdam a cor de .setor-icon).
-   Cada setor conhecido tem ícone próprio; os demais caem na categoria
-   (neonatal, obstetrícia, centro obstétrico, internação) ou no hospital. */
-const ICONES_SETOR = {
-  gestante:       { rotulo:'Obstetrícia', svg:'<circle cx="10" cy="4.6" r="2.1"/><path d="M8.2 4.2c.2-1.6 3.2-2.3 3.8-.2"/><path d="M9 7.4C7.6 9 7.6 11.5 8.2 14l-.6 7.5"/><path d="M11 7.6c.6 1.4 1.2 2.4 2.4 3.4 2.4 2 1.4 5.6-2 6.4l.2 4.1"/>' },
-  gestante_mais:  { rotulo:'Obstetrícia', svg:'<g transform="translate(-2.5 .5)"><circle cx="10" cy="4.6" r="2.1"/><path d="M8.2 4.2c.2-1.6 3.2-2.3 3.8-.2"/><path d="M9 7.4C7.6 9 7.6 11.5 8.2 14l-.6 7.5"/><path d="M11 7.6c.6 1.4 1.2 2.4 2.4 3.4 2.4 2 1.4 5.6-2 6.4l.2 4.1"/></g><path d="M18.5 2.5v5M16 5h5"/>' },
-  gestante_pulso: { rotulo:'UTI Materna', svg:'<g transform="translate(-2.5 .5)"><circle cx="10" cy="4.6" r="2.1"/><path d="M8.2 4.2c.2-1.6 3.2-2.3 3.8-.2"/><path d="M9 7.4C7.6 9 7.6 11.5 8.2 14l-.6 7.5"/><path d="M11 7.6c.6 1.4 1.2 2.4 2.4 3.4 2.4 2 1.4 5.6-2 6.4l.2 4.1"/></g><path d="M14.5 8.5h1.7l1.2-2.4 1.6 4.6 1.2-2.2H22"/>' },
-  mae_bebe:       { rotulo:'Puerpério', svg:'<circle cx="12" cy="5" r="2.3"/><path d="M9.6 4.6c.2-1.7 3.6-2.4 4.6-.4"/><path d="M7 21v-8c0-2.8 2-4.9 5-4.9s5 2.1 5 4.9v8z"/><ellipse cx="12.3" cy="16.4" rx="3.9" ry="2.3" transform="rotate(-20 12.3 16.4)"/><circle cx="10.4" cy="16.9" r="1.2"/>' },
-  cruz_bisturi:   { rotulo:'Centro Obstétrico', svg:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/><path d="M9.3 15.2l6-6M10.8 16.7l6-6"/><path d="M15.3 9.2l1.6-.4-.4 1.6"/>' },
-  cama:           { rotulo:'Internação', svg:'<path d="M3.5 5v15M3.5 16h17.5v4M3.5 20"/><circle cx="7.6" cy="11.6" r="1.7"/><path d="M11 15v-2.4c0-.8.6-1.4 1.4-1.4H17c1.2 0 2 .9 2 2V15"/>' },
-  cama_monitor:   { rotulo:'Recuperação', svg:'<path d="M3 10v11M3 17.5h18V21M3 21"/><path d="M5 14.5h5"/><rect x="11" y="3" width="10" height="7.5" rx="1.2"/><path d="M12.6 7h2l1-2.2 1.6 3.6 1-1.4h1.4"/>' },
-  bebe_touca:     { rotulo:'Neonatal', svg:'<circle cx="14.2" cy="2.7" r="1"/><circle cx="12" cy="7.2" r="3.4"/><path d="M10.8 7.4v.3M13.2 7.4v.3"/><ellipse cx="12" cy="16.6" rx="6.6" ry="5.2"/><circle cx="12.6" cy="16.6" r="2"/>' },
-  bebe_enrolado:  { rotulo:'Neonatal', svg:'<path d="M12 2.8c-3.2 0-5.6 2.4-5.6 5.6v8.2c0 2.9 2.3 4.6 5.6 4.6s5.6-1.7 5.6-4.6V8.4c0-3.2-2.4-5.6-5.6-5.6z"/><circle cx="12" cy="8.8" r="3"/><path d="M10.8 8.4c.4 1 1.5 1.4 2.4.8"/><path d="M6.6 15.5l10.8-4.6"/>' },
-  incubadora:     { rotulo:'Neonatal', svg:'<rect x="3" y="4.5" width="18" height="9.5" rx="2.2"/><path d="M6.5 11.3h11"/><ellipse cx="13" cy="9.3" rx="3.6" ry="1.7"/><circle cx="8.8" cy="9.3" r="1.3"/><path d="M12 14v3.5M6 17.5h12"/><circle cx="7.5" cy="20.3" r="1.1"/><circle cx="16.5" cy="20.3" r="1.1"/>' },
-  geral:          { rotulo:'Setor assistencial', svg:'<path d="M5 21V4.5A1.5 1.5 0 0 1 6.5 3h11A1.5 1.5 0 0 1 19 4.5V21"/><path d="M3 21h18"/><path d="M12 6.5v5M9.5 9h5"/><path d="M10 21v-4h4v4"/>' }
-};
-// Ícone específico por setor (nome normalizado, sem acento).
-const ICONE_POR_SETOR = [
-  [/^ADMISS/,'gestante'], [/^CPNI\b/,'gestante_mais'], [/^UTI MATERNA|^UTIM\b/,'gestante_pulso'],
-  [/^PPP\b/,'mae_bebe'], [/^CCO\b(?!.*NEONAT)/,'cruz_bisturi'], [/^SRPA\b/,'cama_monitor'],
-  [/^(ALCON|UGAR)\b/,'cama'], [/^UCINCA\b/,'bebe_touca'], [/^UCINCO\b/,'bebe_enrolado'],
-  [/NEONAT|^UEN$|^UTIN\b/,'incubadora']
-];
-const ICONE_POR_CATEGORIA = { neonatal:'bebe_touca', obstetrico:'gestante', centro:'cruz_bisturi', internacao:'cama', geral:'geral' };
-function normalizarSetor(v){ return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim(); }
-function categoriaSetor(nome,tipo){
-  const n=normalizarSetor(nome), t=normalizarSetor(tipo);
-  if(/NEONAT|UCINC|UTIN|UCIN|^UEN$/.test(n)||/NEONAT|UCINC|UTIN|UCIN/.test(t)) return 'neonatal';
-  if(/^(CCO|CPNI)\b/.test(n)||/CENTRO/.test(t)) return 'centro';
-  if(/OBSTETR|MATERN/.test(t)||/MATERN|^PPP$|ADMISS/.test(n)) return 'obstetrico';
-  if(/INTERNA|ENFERMARIA/.test(t)||/^(ALCON|SRPA|UGAR)\b/.test(n)) return 'internacao';
-  return 'geral';
-}
-function chaveIconeSetor(nome,tipo){
-  const n=normalizarSetor(nome), hit=ICONE_POR_SETOR.find(r=>r[0].test(n));
-  return hit ? hit[1] : ICONE_POR_CATEGORIA[categoriaSetor(nome,tipo)];
-}
-function iconeSetor(nome,tipo){
-  const c=ICONES_SETOR[chaveIconeSetor(nome,tipo)];
-  return `<svg class="setor-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${c.rotulo}"><title>${c.rotulo}</title>${c.svg}</svg>`;
-}
-
 function rotuloSetor(nome){ return String(nome||'').trim().toUpperCase()==='UEN' ? 'Leito Extra CCO Neonatal' : nome; }
 function abrirNovoSetor(){ bootstrap.Modal.getOrCreateInstance(document.getElementById('modalNovoSetor')).show(); }
 function abrirUsuarios(){ cancelarEdicaoUsuario(); carregarUsuarios(); bootstrap.Modal.getOrCreateInstance(document.getElementById('modalUsuarios')).show(); }
@@ -170,7 +128,7 @@ function renderizarSetores(setores){
         <div class="setor-card" onclick="abrirSetor('${NatusEscape.js(nomeInterno)}')">
           <div class="setor-top"></div><div class="setor-body">
             <div class="d-flex justify-content-between align-items-start mb-3">
-              <div class="d-flex align-items-center gap-2"><div class="setor-icon">${iconeSetor(nomeInterno,s.tipo)}</div>
+              <div class="d-flex align-items-center gap-2"><div class="setor-icon"><i class="bi bi-hospital"></i></div>
                 <div><div class="fw-bold">${NatusEscape.html(nomeExibicao)}</div><div class="small text-muted">${NatusEscape.html(s.tipo||'Setor assistencial')}</div></div>
               </div>
               <span class="small fw-bold"><span class="status-dot" style="background:${NatusEscape.html(dot)}"></span>${NatusEscape.html(ocupado?'Lotado':atencao?'Atenção':'Disponível')}</span>
